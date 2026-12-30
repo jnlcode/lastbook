@@ -1,0 +1,568 @@
+{
+  "about": "Proposed region definitions for detailed maps of Malaysia: 13 maps covering 13 states and 3 federal territories. A proposal for discussion (docs/REGIONS-MY.md); no code reads this file, and it does not ship.",
+  "status": "proposal",
+  "checked": "2026-12-30",
+  "codes": {
+    "proposal": "ISO 3166-2:MY codes, MY-01 to MY-16.",
+    "verified": "Read from Wikipedia's copy and matched to geoBoundaries' shapeISO field. The ISO site was not checked."
+  },
+  "box_order": "west, south, east, north; degrees",
+  "margin_deg": 0.15,
+  "files_measured": [
+    {
+      "file": "mys_admin_boundaries.geojson.zip",
+      "source": "https://data.humdata.org/dataset/cod-ab-mys",
+      "sha256": "ad379dc97bb485a19bbd37e429e58243ca406e3bbc1acb05c98b79812474c0bd"
+    },
+    {
+      "file": "postcodes.csv",
+      "source": "https://storage.data.gov.my/dictionaries/postcodes.csv",
+      "sha256": "18e653d7600922c7de55a7e03b0a35aaac8cde8c0b3f0ed3c6a10f72c3e54bb7"
+    },
+    {
+      "file": "geoBoundaries-MYS-ADM1.geojson",
+      "source": "https://www.geoboundaries.org/api/current/gbOpen/MYS/ALL/",
+      "sha256": "39d49890fe8999e7b8a84cce8e5383b3bc100279655d0260b4a8b562d28c33c1"
+    }
+  ],
+  "sources": [
+    {
+      "role": "boundaries",
+      "dataset": "COD-AB Malaysia",
+      "url": "https://data.humdata.org/dataset/cod-ab-mys",
+      "licence": "CC-BY-IGO",
+      "checked": "measured",
+      "notes": "17 state-level features; XSI (Spratly Islands) left out here"
+    },
+    {
+      "role": "roads, water, places, points of interest",
+      "dataset": "Geofabrik malaysia-singapore-brunei",
+      "url": "https://download.geofabrik.de/asia/malaysia-singapore-brunei.html",
+      "licence": "ODbL-1.0",
+      "checked": "page read",
+      "notes": "file not downloaded"
+    },
+    {
+      "role": "postcodes",
+      "dataset": "Federal postcode directory",
+      "url": "https://data.gov.my/data-catalogue/poskod",
+      "licence": "CC-BY-4.0",
+      "checked": "measured",
+      "notes": "2,932 rows, 2,930 distinct codes, no coordinates; keep leading zeros"
+    },
+    {
+      "role": "health facilities",
+      "dataset": "OpenStreetMap health facilities on HDX",
+      "url": "https://data.humdata.org/dataset/hotosm_mys_health_facilities",
+      "licence": "ODbL-1.0",
+      "checked": "record read",
+      "notes": ""
+    },
+    {
+      "role": "village clinics",
+      "dataset": "Klinik Desa",
+      "url": "https://archive.data.gov.my/data/en_US/dataset/klinik-desa/resource/60a50d22-0b5c-4f7f-aab4-1a8d96e5f5bf",
+      "licence": "Creative Commons Attribution (no version seen)",
+      "checked": "record read",
+      "notes": "March 2021"
+    }
+  ],
+  "not_found": [
+    "address points",
+    "flood relief centres with coordinates"
+  ],
+  "units": [
+    {
+      "code": "MY-01",
+      "name": "Johor",
+      "cod_ab_pcode": "MYS.001",
+      "area_km2": 19144.5,
+      "box": [
+        102.4783,
+        1.2644,
+        104.5513,
+        2.9347
+      ],
+      "districts_in_cod_ab": 10,
+      "postcodes": 215,
+      "largest_box_difference_from_geoboundaries_deg": 0.015
+    },
+    {
+      "code": "MY-02",
+      "name": "Kedah",
+      "cod_ab_pcode": "MYS.002",
+      "area_km2": 9502.6,
+      "box": [
+        99.6407,
+        5.0869,
+        101.1307,
+        6.5448
+      ],
+      "districts_in_cod_ab": 12,
+      "postcodes": 159,
+      "largest_box_difference_from_geoboundaries_deg": 0.011
+    },
+    {
+      "code": "MY-03",
+      "name": "Kelantan",
+      "cod_ab_pcode": "MYS.003",
+      "area_km2": 15118.6,
+      "box": [
+        101.3369,
+        4.5491,
+        102.6678,
+        6.2449
+      ],
+      "districts_in_cod_ab": 10,
+      "postcodes": 138,
+      "largest_box_difference_from_geoboundaries_deg": 0.01
+    },
+    {
+      "code": "MY-04",
+      "name": "Melaka",
+      "cod_ab_pcode": "MYS.006",
+      "area_km2": 1654.0,
+      "box": [
+        101.9714,
+        2.047,
+        102.591,
+        2.4938
+      ],
+      "districts_in_cod_ab": 3,
+      "postcodes": 120,
+      "largest_box_difference_from_geoboundaries_deg": 0.052
+    },
+    {
+      "code": "MY-05",
+      "name": "Negeri Sembilan",
+      "cod_ab_pcode": "MYS.007",
+      "area_km2": 6669.0,
+      "box": [
+        101.7113,
+        2.3764,
+        102.7005,
+        3.2784
+      ],
+      "districts_in_cod_ab": 7,
+      "postcodes": 155,
+      "largest_box_difference_from_geoboundaries_deg": 0.014
+    },
+    {
+      "code": "MY-06",
+      "name": "Pahang",
+      "cod_ab_pcode": "MYS.008",
+      "area_km2": 35856.5,
+      "box": [
+        101.3312,
+        2.4583,
+        103.6348,
+        4.7764
+      ],
+      "districts_in_cod_ab": 11,
+      "postcodes": 211,
+      "largest_box_difference_from_geoboundaries_deg": 0.016
+    },
+    {
+      "code": "MY-07",
+      "name": "Pulau Pinang",
+      "cod_ab_pcode": "MYS.011",
+      "area_km2": 1056.8,
+      "box": [
+        100.1754,
+        5.1298,
+        100.5504,
+        5.5858
+      ],
+      "districts_in_cod_ab": 5,
+      "postcodes": 144,
+      "largest_box_difference_from_geoboundaries_deg": 0.008
+    },
+    {
+      "code": "MY-08",
+      "name": "Perak",
+      "cod_ab_pcode": "MYS.009",
+      "area_km2": 20882.7,
+      "box": [
+        100.0953,
+        3.6654,
+        101.7521,
+        5.9329
+      ],
+      "districts_in_cod_ab": 10,
+      "postcodes": 223,
+      "largest_box_difference_from_geoboundaries_deg": 0.265
+    },
+    {
+      "code": "MY-09",
+      "name": "Perlis",
+      "cod_ab_pcode": "MYS.010",
+      "area_km2": 815.6,
+      "box": [
+        100.1213,
+        6.2544,
+        100.3748,
+        6.721
+      ],
+      "districts_in_cod_ab": 1,
+      "postcodes": 79,
+      "largest_box_difference_from_geoboundaries_deg": 0.005
+    },
+    {
+      "code": "MY-10",
+      "name": "Selangor",
+      "cod_ab_pcode": "MYS.016",
+      "area_km2": 7826.3,
+      "box": [
+        100.8091,
+        2.5937,
+        101.9699,
+        3.8657
+      ],
+      "districts_in_cod_ab": 9,
+      "postcodes": 276,
+      "largest_box_difference_from_geoboundaries_deg": 0.005
+    },
+    {
+      "code": "MY-11",
+      "name": "Terengganu",
+      "cod_ab_pcode": "MYS.014",
+      "area_km2": 12893.5,
+      "box": [
+        102.3838,
+        3.8904,
+        103.6909,
+        5.8443
+      ],
+      "districts_in_cod_ab": 7,
+      "postcodes": 161,
+      "largest_box_difference_from_geoboundaries_deg": 0.094
+    },
+    {
+      "code": "MY-12",
+      "name": "Sabah",
+      "cod_ab_pcode": "MYS.012",
+      "area_km2": 73987.7,
+      "box": [
+        115.3072,
+        4.112,
+        119.2697,
+        7.3806
+      ],
+      "districts_in_cod_ab": 25,
+      "postcodes": 434,
+      "largest_box_difference_from_geoboundaries_deg": 0.032
+    },
+    {
+      "code": "MY-13",
+      "name": "Sarawak",
+      "cod_ab_pcode": "MYS.013",
+      "area_km2": 123811.8,
+      "box": [
+        109.536,
+        0.8552,
+        115.681,
+        5.0022
+      ],
+      "districts_in_cod_ab": 31,
+      "postcodes": 244,
+      "largest_box_difference_from_geoboundaries_deg": 0.012
+    },
+    {
+      "code": "MY-14",
+      "name": "W.P. Kuala Lumpur",
+      "cod_ab_pcode": "MYS.004",
+      "area_km2": 272.0,
+      "box": [
+        101.6028,
+        3.0301,
+        101.7575,
+        3.2349
+      ],
+      "districts_in_cod_ab": 1,
+      "postcodes": 273,
+      "largest_box_difference_from_geoboundaries_deg": 0.012
+    },
+    {
+      "code": "MY-15",
+      "name": "W.P. Labuan",
+      "cod_ab_pcode": "MYS.005",
+      "area_km2": 90.6,
+      "box": [
+        115.121,
+        5.1861,
+        115.2748,
+        5.3919
+      ],
+      "districts_in_cod_ab": 1,
+      "postcodes": 25,
+      "largest_box_difference_from_geoboundaries_deg": 0.055
+    },
+    {
+      "code": "MY-16",
+      "name": "W.P. Putrajaya",
+      "cod_ab_pcode": "MYS.015",
+      "area_km2": 61.7,
+      "box": [
+        101.6435,
+        2.8649,
+        101.7248,
+        2.9445
+      ],
+      "districts_in_cod_ab": 1,
+      "postcodes": 73,
+      "largest_box_difference_from_geoboundaries_deg": 0.038
+    }
+  ],
+  "maps": [
+    {
+      "id": "MY-01",
+      "name": "Johor",
+      "covers": [
+        "MY-01"
+      ],
+      "box": [
+        102.4783,
+        1.2644,
+        104.5513,
+        2.9347
+      ],
+      "box_with_margin": [
+        102.32,
+        1.11,
+        104.71,
+        3.09
+      ]
+    },
+    {
+      "id": "MY-02",
+      "name": "Kedah",
+      "covers": [
+        "MY-02"
+      ],
+      "box": [
+        99.6407,
+        5.0869,
+        101.1307,
+        6.5448
+      ],
+      "box_with_margin": [
+        99.49,
+        4.93,
+        101.29,
+        6.7
+      ]
+    },
+    {
+      "id": "MY-03",
+      "name": "Kelantan",
+      "covers": [
+        "MY-03"
+      ],
+      "box": [
+        101.3369,
+        4.5491,
+        102.6678,
+        6.2449
+      ],
+      "box_with_margin": [
+        101.18,
+        4.39,
+        102.82,
+        6.4
+      ]
+    },
+    {
+      "id": "MY-04",
+      "name": "Melaka",
+      "covers": [
+        "MY-04"
+      ],
+      "box": [
+        101.9714,
+        2.047,
+        102.591,
+        2.4938
+      ],
+      "box_with_margin": [
+        101.82,
+        1.89,
+        102.75,
+        2.65
+      ]
+    },
+    {
+      "id": "MY-05",
+      "name": "Negeri Sembilan",
+      "covers": [
+        "MY-05"
+      ],
+      "box": [
+        101.7113,
+        2.3764,
+        102.7005,
+        3.2784
+      ],
+      "box_with_margin": [
+        101.56,
+        2.22,
+        102.86,
+        3.43
+      ]
+    },
+    {
+      "id": "MY-06",
+      "name": "Pahang",
+      "covers": [
+        "MY-06"
+      ],
+      "box": [
+        101.3312,
+        2.4583,
+        103.6348,
+        4.7764
+      ],
+      "box_with_margin": [
+        101.18,
+        2.3,
+        103.79,
+        4.93
+      ]
+    },
+    {
+      "id": "MY-07",
+      "name": "Pulau Pinang",
+      "covers": [
+        "MY-07"
+      ],
+      "box": [
+        100.1754,
+        5.1298,
+        100.5504,
+        5.5858
+      ],
+      "box_with_margin": [
+        100.02,
+        4.97,
+        100.71,
+        5.74
+      ]
+    },
+    {
+      "id": "MY-08",
+      "name": "Perak",
+      "covers": [
+        "MY-08"
+      ],
+      "box": [
+        100.0953,
+        3.6654,
+        101.7521,
+        5.9329
+      ],
+      "box_with_margin": [
+        99.94,
+        3.51,
+        101.91,
+        6.09
+      ]
+    },
+    {
+      "id": "MY-09",
+      "name": "Perlis",
+      "covers": [
+        "MY-09"
+      ],
+      "box": [
+        100.1213,
+        6.2544,
+        100.3748,
+        6.721
+      ],
+      "box_with_margin": [
+        99.97,
+        6.1,
+        100.53,
+        6.88
+      ]
+    },
+    {
+      "id": "MY-10",
+      "name": "Selangor, Kuala Lumpur and Putrajaya",
+      "covers": [
+        "MY-10",
+        "MY-14",
+        "MY-16"
+      ],
+      "box": [
+        100.8091,
+        2.5937,
+        101.9699,
+        3.8657
+      ],
+      "box_with_margin": [
+        100.65,
+        2.44,
+        102.12,
+        4.02
+      ]
+    },
+    {
+      "id": "MY-11",
+      "name": "Terengganu",
+      "covers": [
+        "MY-11"
+      ],
+      "box": [
+        102.3838,
+        3.8904,
+        103.6909,
+        5.8443
+      ],
+      "box_with_margin": [
+        102.23,
+        3.74,
+        103.85,
+        6.0
+      ]
+    },
+    {
+      "id": "MY-12",
+      "name": "Sabah and Labuan",
+      "covers": [
+        "MY-12",
+        "MY-15"
+      ],
+      "box": [
+        115.121,
+        4.112,
+        119.2697,
+        7.3806
+      ],
+      "box_with_margin": [
+        114.97,
+        3.96,
+        119.42,
+        7.54
+      ]
+    },
+    {
+      "id": "MY-13",
+      "name": "Sarawak",
+      "covers": [
+        "MY-13"
+      ],
+      "box": [
+        109.536,
+        0.8552,
+        115.681,
+        5.0022
+      ],
+      "box_with_margin": [
+        109.38,
+        0.7,
+        115.84,
+        5.16
+      ]
+    }
+  ]
+}
