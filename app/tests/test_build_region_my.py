@@ -51,6 +51,7 @@ class TagTests(unittest.TestCase):
         self.assertEqual(builder.poi_class({'amenity': 'shelter', 'name': 'Camp 5'}), 'shelter')
         self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Klinik Kesihatan Contoh'}), 'clinic')
         self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Hospital Contoh'}), 'hospital')
+        self.assertIsNone(builder.poi_class({'amenity': 'hospital', 'name': 'Pejabat Kesihatan Contoh'}))
 
 
 class GeometryTests(unittest.TestCase):
@@ -111,6 +112,15 @@ class SeaTests(unittest.TestCase):
 
     def test_no_coast_draws_no_sea(self):
         self.assertIsNone(self.land([(20, 20), (30, 20)]))
+
+    def test_a_cut_through_a_bay_leaves_no_strip_between_the_two_sides(self):
+        bay = [(0, 0), (6, 0), (6, 4), (4, 4), (4, 1), (2, 1), (2, 4), (0, 4), (0, 0)]
+        above = builder.clip_half(bay, 1, 2, False)
+        self.assertEqual([round(area(ring), 6) for ring in above], [4, 4])
+        below, = builder.clip_half(bay, 1, 2, True)
+        self.assertAlmostEqual(area(below), 10)
+        whole = builder.clip_half(bay, 1, 9, True)
+        self.assertEqual((whole, builder.clip_half(bay, 1, 9, False)), ([bay], []))
 
     def test_split_land_covers_the_same_ground(self):
         ring = [(0, 0), (1, 0), (1, 1), (0.5, 0.2), (0, 1), (0, 0)]

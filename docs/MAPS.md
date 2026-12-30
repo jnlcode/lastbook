@@ -169,8 +169,8 @@ still-open pull request #80, at commit `a453274`; that builder is not in the mai
 [MAP-PT-30.md](MAP-PT-30.md) builds the first one: Madeira (PT-30), from the official CAOP box, INE addresses and
 OpenStreetMap.
 
-[MAP-MY-13-SRI-AMAN.md](MAP-MY-13-SRI-AMAN.md) is a trial build from the Malaysia proposal: Sri Aman district in Sarawak, from
-OpenStreetMap alone.
+[MAP-MY-13.md](MAP-MY-13.md) builds Sarawak from the Malaysia proposal, from OpenStreetMap alone, after a trial in one
+district, [MAP-MY-13-SRI-AMAN.md](MAP-MY-13-SRI-AMAN.md).
 
 [REGIONS-CR.md](REGIONS-CR.md) does the same for Costa Rica as one country-wide region, with Isla del Coco and the Gran Área Metropolitana noted.
 

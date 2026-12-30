@@ -125,6 +125,8 @@ def poi_class(tags):
         return None     # most are unnamed roofs and bus stops, which someone in an emergency could take for a shelter
     if 'hospital' in (tags.get('amenity'), tags.get('healthcare')) and re.match(r'(poli)?klinik\b', tags.get('name', ''), re.I):
         return 'clinic'     # a clinic by its own name, mapped as a hospital
+    if re.match(r'pejabat kesihatan\b', tags.get('name', ''), re.I):
+        return None     # a health department's office, which treats nobody
     for (key, value), cls in POIS.items():
         if tags.get(key) == value:
             return cls
@@ -401,18 +403,45 @@ def land_rings(chains, box):
 
 
 def clip_half(ring, axis, limit, keep_below):
-    """The part of a closed ring on one side of a line across the given axis (Sutherland-Hodgman)."""
-    out = []
-    for a, b in zip(ring, ring[1:]):
-        a_in, b_in = ((p[axis] <= limit) == keep_below or p[axis] == limit for p in (a, b))
-        if a_in:
-            out.append(a)
-        if a_in != b_in:
-            t = (limit - a[axis]) / (b[axis] - a[axis])
-            cross = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+    """The parts of a closed ring on one side of a line across the given axis, each a ring of its own. Where the line
+    cuts a bay in two there are two parts, with no strip between them along the line."""
+    while any(p[axis] == limit for p in ring):
+        limit += 1e-9       # a point on the line itself would be neither in nor out
+    inside = [(p[axis] < limit) == keep_below for p in ring]
+    if all(inside):
+        return [ring]
+    if not any(inside):
+        return []
+    start = next(i for i in range(len(ring) - 1) if not inside[i] and inside[i + 1])
+    order = [(start + i) % (len(ring) - 1) for i in range(len(ring))]
+    runs = []       # each stretch of the ring on the kept side, from the line back to the line
+    for a, b in zip(order, order[1:]):
+        if inside[a] != inside[b]:
+            t = (limit - ring[a][axis]) / (ring[b][axis] - ring[a][axis])
+            cross = [ring[a][0] + t * (ring[b][0] - ring[a][0]), ring[a][1] + t * (ring[b][1] - ring[a][1])]
             cross[axis] = limit
-            out.append(tuple(cross))
-    return out + out[:1] if len(out) >= 3 else []
+            if inside[b]:
+                runs.append([tuple(cross), ring[b]])
+            else:
+                runs[-1].append(tuple(cross))
+        elif inside[b]:
+            runs[-1].append(ring[b])
+    # Along the line the land lies between the 1st and 2nd crossing, the 3rd and 4th, and so on
+    crossings = sorted((run[end][1 - axis], i, end) for i, run in enumerate(runs) for end in (0, -1))
+    partner = {}
+    for (_, i, a), (_, j, b) in zip(crossings[::2], crossings[1::2]):
+        partner[i, a], partner[j, b] = (j, b), (i, a)
+    if any(partner[i, -1][1] != 0 for i in range(len(runs))):
+        return [[p for run in runs for p in run] + runs[0][:1]]     # a ring that crosses itself: keep it in one piece
+    left, out = set(range(len(runs))), []
+    while left:
+        at, piece = min(left), []
+        while at in left:
+            left.discard(at)
+            piece += runs[at]
+            at = partner[at, -1][0]
+        out.append(piece + piece[:1])
+    return out
 
 
 def split_land(ring, box):
@@ -425,7 +454,7 @@ def split_land(ring, box):
     low, high = list(box), list(box)
     low[axis + 2] = high[axis] = cut
     return [piece for side, limit, below in ((low, cut + lap, True), (high, cut - lap, False))
-            for half in [clip_half(ring, axis, limit, below)] if half for piece in split_land(half, side)]
+            for half in clip_half(ring, axis, limit, below) for piece in split_land(half, side)]
 
 
 def add_sea(national, coast, box):
@@ -515,6 +544,9 @@ def cut_map(osmium, pbf, cut, box):
                         add('gis_osm_places_free', point_blob(*middle), tags['place'], tags)
                     if poi_class(tags):
                         add('gis_osm_pois_a_free', point_blob(*middle), poi_class(tags), tags)
+        # Biggest first: the map names places in this order, so Kuching is not crowded out by a neighbour
+        db.executescript('''CREATE TABLE by_size AS SELECT * FROM gis_osm_places_free ORDER BY coalesce(population,0) DESC;
+          DROP TABLE gis_osm_places_free; ALTER TABLE by_size RENAME TO gis_osm_places_free;''')
         db.commit()
     finally:
         db.close()

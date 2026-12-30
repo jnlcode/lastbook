@@ -1,7 +1,7 @@
 # Sri Aman, Sarawak (MY-13): a trial offline map
 
 The first map built from the Malaysia proposal in [REGIONS-MY.md](REGIONS-MY.md): one district, to see what
-OpenStreetMap alone gives in Sarawak before building the whole state. It follows the file formats in
+OpenStreetMap alone gives in Sarawak before building the [whole state](MAP-MY-13.md). It follows the file formats in
 [MAPS.md](MAPS.md) and is kept in its own folder. It is a builder and a testable map set. It is not in the setup
 picker and nothing publishes it.
 
@@ -12,9 +12,9 @@ Download Geofabrik's Malaysia, Singapore and Brunei extract (`.osm.pbf`, about 2
 
 ```sh
 pip install osmium                                       # pyosmium, for the build step only
-python3 tools/build_region_my_sri_aman.py build path/to/malaysia-singapore-brunei-latest.osm.pbf
-python3 tools/build_region_my_sri_aman.py check          # validates data/; exits non-zero on any failure
-python3 tools/build_region_my_sri_aman.py demo           # adds an empty library for trying the map alone
+python3 tools/build_region_my.py build MY-13-SRI-AMAN path/to/malaysia-singapore-brunei-latest.osm.pbf
+python3 tools/build_region_my.py check MY-13-SRI-AMAN          # validates data/; exits non-zero on any failure
+python3 tools/build_region_my.py demo MY-13-SRI-AMAN           # adds an empty library for trying the map alone
 python3 server.py --data derived/regions/MY-13-SRI-AMAN/demo --no-index
 ```
 
@@ -33,14 +33,14 @@ The box does not cover all of either one.
 
 ## What the build holds
 
-Built on 31 December 2026 from data of 29 December 2026. The three map files come to 4.4 MB.
+Built on 31 December 2026 from data of 29 December 2026. The three map files come to about 4.5 MB.
 
 | What | Count in the box |
 |---|---|
-| Road segments | 6,824 (418 road names, 99 road numbers) |
+| Road segments | 6,824 (named roads and numbered roads can both be searched) |
 | Buildings | 13,834 |
 | Named places (towns, villages, neighbourhoods) | 768 |
-| Hospitals and clinics | 6 and 13 |
+| Hospitals and clinics | 4 and 15 |
 | Pharmacies | 10 |
 | Fire stations and police | 3 and 11 |
 | Schools and community halls | 66 and 6 |
@@ -61,10 +61,3 @@ Simanggang. Roads are also found by number, such as `Q548`.
 - **Relief, contours and flood areas.** No elevation or flood data is in this build.
 - **Checked help points.** Nobody has confirmed the pins locally. For example, a Kuching hospital's name is pinned as
   a clinic in Simanggang town.
-
-## Seen in the app
-
-- Simanggang's own label is missing at zoom 10.5 and 16, probably because pins and other labels take the space first.
-- The map page still has a "US" button, asks for a "ZIP", lists US place names and credits US agencies. Longer
-  distances are in miles. These come from the app, not from this map.
-- The date under the heading was fixed text. It now shows the installed map's own data date.
