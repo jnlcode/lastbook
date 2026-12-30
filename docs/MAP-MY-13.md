@@ -19,7 +19,7 @@ python3 server.py --data derived/regions/MY-13/demo --no-index
 
 The program never uses the network. Everything goes under `derived/regions/MY-13/`. A build is staged in `data.new/`
 and replaces `data/` only when it passes `check`. `data/build.json` records the source file (size, MD5, SHA-256, data
-date), the box, the counts and every output. A build took about 10 minutes and under 1.2 GB of memory on a MacBook.
+date), the box, the counts and every output. A build took 4 to 10 minutes and under 1.2 GB of memory on a MacBook.
 
 The source is OpenStreetMap, ODbL 1.0, "© OpenStreetMap contributors".
 
@@ -39,7 +39,7 @@ included.
 | Road segments | 189,676 |
 | Buildings | 167,565 |
 | Named places (towns, villages, neighbourhoods) | 3,386 |
-| Clinics | 260 |
+| Hospitals and clinics | 65 and 259 |
 | Pharmacies | 198 |
 | Fire stations and police | 63 and 118 |
 | Schools and community halls | 933 and 158 |

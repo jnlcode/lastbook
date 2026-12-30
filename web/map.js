@@ -520,7 +520,10 @@ const MapView = (() => {
         if (at.some(([x, y]) => Math.hypot(x - l.sx, y - l.sy) < 12)) continue;
         named.set(l.name, [...at, [l.sx, l.sy]]);
         // a city or town under a pin is named just beside it, not left out
-        const side = tw / 2 + 24, spots = l.pri === 1 || l.pri === 2 ? [[0, 0], [0, -24], [0, 24], [side, 0], [-side, 0], [0, -38], [0, 38], [0, -52], [0, 52]] : [[0, 0]];
+        // Zoomed out, a few dozen pixels is another town: only a city moves sideways, and nothing moves far.
+        const near = [[0, 0], [0, -24], [0, 24]], side = tw / 2 + 20, sides = [[side, 0], [-side, 0]];
+        const spots = l.pri === 1 ? [...near, ...sides] : l.pri === 2 ? near : [[0, 0]];
+        if (st.z >= 12 && (l.pri === 1 || l.pri === 2)) spots.push(...sides, [0, -38], [0, 38], [0, -52], [0, 52]);
         const spot = spots.find(s => !taken(s));
         if (!spot) continue;
         bx.x += spot[0]; l.sx += spot[0]; bx.y += spot[1]; l.sy += spot[1];
