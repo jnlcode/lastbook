@@ -38,6 +38,9 @@ from tools.build_map import MAP_SCHEMA, bbox, gpkg_parts, pack  # noqa: E402
 REGIONS = ROOT / 'derived' / 'regions'
 SOURCE_PAGE = 'https://download.geofabrik.de/asia/malaysia-singapore-brunei.html'
 MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little past the region's line
+SEA_REACH = (0, 0, 0.5, 0.75)   # degrees past the box (west, south, east, north) where the sea is still drawn from the
+# coastline. Past that the app's own rough world outline takes over, which is far out off Brunei Bay. Not west: the
+# extract has no coastline for Indonesia.
 SEA_CELL = 0.25     # degrees: the land is stored in squares of about this size, so a tile reads only its own piece
 TOWN = 'Simanggang'     # OpenStreetMap's name for the town of Sri Aman, which people also search for as Sri Aman
 
@@ -100,6 +103,9 @@ POIS = {
 }
 
 
+ROOFS = {'public_transport', 'picnic_shelter', 'gazebo', 'pavilion', 'sun_shelter', 'field_shelter'}
+
+
 def log(*args):
     print(time.strftime('%H:%M:%S'), *args, flush=True)
 
@@ -115,6 +121,10 @@ def digest(path, name='sha256'):
 # --------------------------------------------------------- OpenStreetMap tags to map rows ----
 
 def poi_class(tags):
+    if tags.get('amenity') == 'shelter' and (not tags.get('name') or tags.get('shelter_type') in ROOFS):
+        return None     # most are unnamed roofs and bus stops, which someone in an emergency could take for a shelter
+    if 'hospital' in (tags.get('amenity'), tags.get('healthcare')) and re.match(r'(poli)?klinik\b', tags.get('name', ''), re.I):
+        return 'clinic'     # a clinic by its own name, mapped as a hospital
     for (key, value), cls in POIS.items():
         if tags.get(key) == value:
             return cls
@@ -406,12 +416,12 @@ def clip_half(ring, axis, limit, keep_below):
 
 
 def split_land(ring, box):
-    """The ring in pieces of at most SEA_CELL, each reaching a hair past its square so no seam shows between them."""
+    """The ring in pieces of at most SEA_CELL, each reaching a little past its square so no seam shows between them."""
     west, south, east, north = box
     if east - west <= SEA_CELL and north - south <= SEA_CELL:
         return [ring]
     axis = 0 if east - west >= north - south else 1
-    cut, lap = (box[axis] + box[axis + 2]) / 2, 0.0005
+    cut, lap = (box[axis] + box[axis + 2]) / 2, 0.03     # more than a pixel at zoom 6, and it only ever covers land
     low, high = list(box), list(box)
     low[axis + 2] = high[axis] = cut
     return [piece for side, limit, below in ((low, cut + lap, True), (high, cut - lap, False))
@@ -420,10 +430,10 @@ def split_land(ring, box):
 
 def add_sea(national, coast, box):
     """The sea as one sheet under everything, and the land laid over it. Nothing when no coast crosses the box."""
-    rings = land_rings(join_coast(coast), box)
+    west, south, east, north = sheet_box = tuple(edge + (reach if i > 1 else -reach) for i, (edge, reach) in enumerate(zip(box, SEA_REACH)))
+    rings = land_rings(join_coast(coast), sheet_box)
     if rings is None:
         return 0
-    west, south, east, north = box
     db = sqlite3.connect(national)
     try:
         next_id = db.execute('SELECT coalesce(max(id),0) FROM feat').fetchone()[0]

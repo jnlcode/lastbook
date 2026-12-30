@@ -507,15 +507,20 @@ const MapView = (() => {
     const boxes = [];
     // pins first reserve their own space so labels don't sit on top of them
     for (const p of st.pins) { const [x, y] = px(p.lat, p.lon, V); p.sx = x; p.sy = y; p.r = p.count > 1 && !p.spot ? Math.min(21, 12 + Math.log10(p.count) * 3) : 11; boxes.push({ x: x - p.r, y: y - p.r, w: p.r * 2, h: p.r * 2 }) }
-    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const named = new Map();   // a place near a tile's edge comes with both tiles: name it once
     for (const l of labels) {
       if (!l.name || l.sx < -50 || l.sx > w + 50 || l.sy < -20 || l.sy > h + 20) continue;
       const size = l.cls === 'road' ? 11 : l.pri <= 1 ? 16 : l.pri <= 2 ? 14 : 13;
       g.font = `${l.cls === 'road' ? 500 : 700} ${size}px -apple-system,Segoe UI,Roboto,sans-serif`;
       const tw = g.measureText(l.name).width + 6, bx = { x: l.sx - tw / 2, y: l.sy - size / 2 - 2, w: tw, h: size + 4 };
       const taken = dy => boxes.some(b => bx.x < b.x + b.w && bx.x + bx.w > b.x && bx.y + dy < b.y + b.h && bx.y + dy + bx.h > b.y);
-      if (l.cls !== 'road') {   // a city or town under a pin is named just above or below it, not left out
-        const dy = (l.pri === 1 || l.pri === 2 ? [0, -24, 24, -38, 38] : [0]).find(d => !taken(d));
+      if (l.cls !== 'road') {
+        const at = named.get(l.name) || [];
+        if (at.some(([x, y]) => Math.hypot(x - l.sx, y - l.sy) < 12)) continue;
+        named.set(l.name, [...at, [l.sx, l.sy]]);
+        // a city or town under a pin is named just above or below it, not left out
+        const dy = (l.pri === 1 || l.pri === 2 ? [0, -24, 24, -38, 38, -52, 52] : [0]).find(d => !taken(d));
         if (dy === undefined) continue;
         bx.y += dy; l.sy += dy;
       }

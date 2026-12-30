@@ -45,6 +45,13 @@ class TagTests(unittest.TestCase):
         self.assertEqual(builder.poi_class({'amenity': 'toilets'}), 'toilet')
         self.assertIsNone(builder.poi_class({'amenity': 'bench'}))
 
+    def test_roofs_are_not_shelters_and_clinics_are_not_hospitals(self):
+        self.assertIsNone(builder.poi_class({'amenity': 'shelter'}))
+        self.assertIsNone(builder.poi_class({'amenity': 'shelter', 'name': 'Stop 4', 'shelter_type': 'public_transport'}))
+        self.assertEqual(builder.poi_class({'amenity': 'shelter', 'name': 'Camp 5'}), 'shelter')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Klinik Kesihatan Contoh'}), 'clinic')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Hospital Contoh'}), 'hospital')
+
 
 class GeometryTests(unittest.TestCase):
     square = [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)],
@@ -109,7 +116,9 @@ class SeaTests(unittest.TestCase):
         ring = [(0, 0), (1, 0), (1, 1), (0.5, 0.2), (0, 1), (0, 0)]
         pieces = builder.split_land(ring, (0, 0, 1, 1))
         self.assertGreater(len(pieces), 8)
-        self.assertAlmostEqual(sum(map(area, pieces)), area(ring), delta=0.01)
+        for x, y in ((0.1, 0.1), (0.5, 0.1), (0.25, 0.25), (0.9, 0.8), (0.5, 0.5), (0.4, 0.9)):
+            covered = any(builder.Outline([[piece]]).holds(x, y) for piece in pieces)
+            self.assertEqual(covered, builder.Outline([[ring]]).holds(x, y), (x, y))
 
 
 def osm_xml():
