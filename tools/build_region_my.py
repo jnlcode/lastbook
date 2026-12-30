@@ -43,7 +43,8 @@ MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little 
 SEA_CELL = 0.25     # degrees: the land is stored in squares of about this size, so a tile reads only its own piece
 TOWN = 'Simanggang'
 # What people also search for, where OpenStreetMap gives the town another name: town, the other name and its kind
-ALIASES = {TOWN: ('Sri Aman', 'district'), 'Bandar Victoria': ('Labuan', 'federal territory')}
+ALIASES = {TOWN: [('Sri Aman', 'district')], 'Bandar Victoria': [('Labuan', 'federal territory')], 'George Town': [('Penang', 'city')],
+           'Bandaraya Melaka': [('Melaka', 'city'), ('Malacca', 'city')]}
 NOT_HOSPITALS = {'Infapro', 'South Mangsee PHILIPPINES ISLAND'}     # a forest project and an island, tagged as hospitals
 
 # state: the state the region is in or is. outline: (admin_level, name) of the region's own boundary, or box where the
@@ -165,14 +166,50 @@ def digest(path, name='sha256'):
 
 # --------------------------------------------------------- OpenStreetMap tags to map rows ----
 
+def named_hospital(name):
+    """The class of a place tagged as a hospital, going by its name. Many are one ward, workshop or shop, and someone in
+    an emergency should not be sent to those. A name that says nothing either way stays a hospital."""
+    def says(words):
+        return re.search(rf'\b({words})', name, re.I)
+    if name in NOT_HOSPITALS or re.match(r'pejabat kesihatan\b', name, re.I):
+        return None
+    if re.match(r'(poli)?klinik\b|pusat kesih[ai]tan\b', name, re.I) or says(r'polyclinic\b'):
+        return 'clinic'
+    if says('hospital|hopital'):
+        return 'hospital'
+    if says(r'dental|pergigian'):
+        return 'dentist'
+    if says(r'pharmacy$') or name.lower() == 'farmasi':
+        return 'pharmacy'
+    if says('nursing home'):
+        return 'nursing_home'
+    if says('optical|physio|rehab|wellness|chiropractic|spinecare|ayurved|tcm|testing|healthcare$|shi yi tang') or re.search('中医', name):
+        return None
+    if re.match(r'(blok|block|jabatan|unit|ward|wad|dewan|komplek?s|makmal|operation theatre|emergency|central sterile|cssd|radicare|'
+                r'jkkp|farmasi|fakulti|dermatologi|radioterapi|kuarters|nursing training|ecm|national blood bank)\b', name, re.I) or says('main lobby|mortuary'):
+        return None
+    if says(r"clinics?\b|pku\b|urgent care|dialysis|skin|doctor"):
+        return 'clinic'
+    return 'hospital'
+
+
+def latin_name(tags):
+    """The name to show: the Rumi part of a name written in both Jawi and Rumi, or a Malay or English name where the
+    main one has no Latin letters."""
+    name = tags.get('name') or ''
+    parts = [part.strip() for part in name.split(' / ') if re.search('[A-Za-z]', part)]
+    if ' / ' in name and len(parts) == 1:
+        return parts[0]
+    if not re.search('[A-Za-z]', name):
+        return tags.get('name:ms') or tags.get('name:en') or name or None
+    return name
+
+
 def poi_class(tags):
     if tags.get('amenity') == 'shelter' and (not tags.get('name') or tags.get('shelter_type') in ROOFS):
         return None     # most are unnamed roofs and bus stops, which someone in an emergency could take for a shelter
     if 'hospital' in (tags.get('amenity'), tags.get('healthcare')) and tags.get('name'):
-        if tags['name'] in NOT_HOSPITALS:
-            return None
-        if re.match(r'(poli)?klinik\b|pusat kesihatan\b|.*\bpolyclinic\b', tags['name'], re.I):
-            return 'clinic'     # a clinic by its own name, mapped as a hospital
+        return named_hospital(tags['name'])
     if re.match(r'pejabat kesihatan\b', tags.get('name', ''), re.I):
         return None     # a health department's office, which treats nobody
     for (key, value), cls in POIS.items():
@@ -305,7 +342,7 @@ def district_name(name):
 
 def find_outlines(osmium, pbf, area):
     """The region's own outline as (relation id, polygons), and the labelled outlines that say where a place is:
-    [(label, Outline)], the first match wins. The first is None for a region given as
+    [(label, Outline)], the first match wins; and a (name, kind, lon, lat) for each district and state. The first is None for a region given as
     a box. The division around Sri Aman has the same name and level 5."""
     districts, states, countries = [], [], []
     levels = osmium.filter.TagFilter(('admin_level', '2'), ('admin_level', '4'), ('admin_level', '6'))
@@ -313,7 +350,7 @@ def find_outlines(osmium, pbf, area):
         if not obj.is_area() or obj.tags.get('boundary') != 'administrative':
             continue
         level = obj.tags['admin_level']
-        names = [district_name(obj.tags[k]) for k in ('name', 'name:en', 'name:ms') if k in obj.tags]
+        names = [district_name(name) for name in (latin_name(dict(obj.tags)), obj.tags.get('name:en'), obj.tags.get('name:ms')) if name]
         polygons = polygons_of(obj)
         if not names or not polygons:
             continue
@@ -329,34 +366,35 @@ def find_outlines(osmium, pbf, area):
     outlines = [(state, Outline(polygons)) for state, _, _, polygons in states]
     log('states without an outline:', sorted(set(STATES.values()) - {state for state, _ in outlines}) or 'none')
 
-    def middle(polygons):       # a point of the largest ring, moved just inside: a district line often is the state line
+    def samples(polygons):      # points inside the largest ring, the middle one first
         ring = max((rings[0] for rings in polygons), key=lambda ring: abs(area_km2([[ring]])))
         west, south, east, north = bounds(ring)
-        inside, here = Outline([[ring]]), []
-        for i in range(1, 20):
-            for j in range(1, 20):
-                point = west + (east - west) * i / 20, south + (north - south) * j / 20
-                if inside.holds(*point):
-                    here.append(point)
-        return here[len(here) // 2] if here else ring[0]
-    where, own_districts = [], []
+        inside, grid = Outline([[ring]]), [(i, j) for i in range(1, 20) for j in range(1, 20)]
+        grid.sort(key=lambda at: math.dist(at, (10, 10)))
+        points = [(west + (east - west) * i / 20, south + (north - south) * j / 20) for i, j in grid]
+        return [point for point in points if inside.holds(*point)] or [ring[0]]
+    where, own_districts, regions = [], [], []
     for relation, names, polygons in districts:
-        at = middle(polygons)
-        state = next((state for state, outline in outlines if outline.holds(*at)), None)
-        if not state and overlaps(at * 2, AREAS['MY-12']['box']) and not PHILIPPINES & set(names) and not any(c.holds(*at) for _, c in countries):
+        points = samples(polygons)
+        # Most of its ground, not one point: Putrajaya is a hole in the middle of Sepang
+        held = [next((state for state, outline in outlines if outline.holds(*point)), None) for point in points]
+        state = max(set(held), key=held.count)
+        if not state and overlaps(points[0] * 2, AREAS['MY-12']['box']) and not PHILIPPINES & set(names) and not any(c.holds(*points[0]) for _, c in countries):
             state = 'Sabah'     # its own outline is cut off in the extract
         if state:
             where.append((names[0] if names[0] == state else f'{names[0]}, {state}', Outline(polygons)))
+            regions.append((names[0], 'district', *points[0]))
             if state == area['state']:
                 own_districts.append((relation, names, polygons))
+    regions += [(state, 'state', *samples(polygons)[0]) for state, _, _, polygons in states]
     where += outlines + countries
     if 'outline' not in area:
-        return None, where
+        return None, where, regions
     level, name = area['outline']
     own = [(d[0], d[2]) for d in own_districts if name in d[1]] if level == '6' else [(d[1], d[3]) for d in states if d[0] == name]
     if len(own) != 1:
         raise SystemExit(f'expected one outline for {name}, found {len(own)}')
-    return own[0], where
+    return own[0], where, regions
 
 
 # --------------------------------------------------------------------------------- sea ----
@@ -524,19 +562,20 @@ def split_land(ring, box):
 
 
 def drop_sea_areas(cut, land):
-    """Take out parks and military areas that are mostly sea: drawn as solid ground, they look like islands."""
-    ground, dropped = Outline([[ring] for ring in land]), 0
+    """Take out parks and military areas that are more than a fifth sea: drawn as solid ground, they
+    hide the shore."""
+    ground, dropped = Outline([[ring] for ring in land]), []
     with contextlib.closing(sqlite3.connect(cut)) as db:
         for table, which in (('gis_osm_protected_areas_a_free', ''), ('gis_osm_landuse_a_free', "WHERE fclass='military'")):
-            for rowid, geom in db.execute(f'SELECT rowid,geom FROM {table} {which}').fetchall():
+            for rowid, geom, name in db.execute(f'SELECT rowid,geom,name FROM {table} {which}').fetchall():
                 rings = [list(zip(part[0::2], part[1::2])) for part in gpkg_parts(geom)]
                 shape = Outline([rings])
                 west, south, east, north = bounds([p for ring in rings for p in ring])
                 grid = [(west + (east - west) * (i + .5) / 40, south + (north - south) * (j + .5) / 40) for i in range(40) for j in range(40)]
                 held = [ground.holds(*point) for point in grid if shape.holds(*point)]
-                if held and sum(held) < len(held) / 2:
+                if held and sum(held) < len(held) * 0.8:
                     db.execute(f'DELETE FROM {table} WHERE rowid=?', (rowid,))
-                    dropped += 1
+                    dropped.append(name)
         db.commit()
     return dropped
 
@@ -575,7 +614,7 @@ def cut_map(osmium, pbf, cut, box):
             db.execute(f'CREATE TABLE {table} ({",".join(("geom", "fclass", "name") + extra)})')
 
         def add(table, blob, cls, tags):
-            values = [blob, cls, tags.get('name') or tags.get('name:en') or tags.get('name:ms')]
+            values = [blob, cls, latin_name(tags)]
             values += [tags.get(column) for column in MAP_TABLES[table]]
             if 'population' in MAP_TABLES[table]:
                 values[-1] = int(values[-1]) if (values[-1] or '').isdigit() else None
@@ -630,6 +669,13 @@ def cut_map(osmium, pbf, cut, box):
         # Biggest first: the map names places in this order, so Kuching is not crowded out by a neighbour
         db.executescript('''CREATE TABLE by_size AS SELECT * FROM gis_osm_places_free ORDER BY coalesce(population,0) DESC;
           DROP TABLE gis_osm_places_free; ALTER TABLE by_size RENAME TO gis_osm_places_free;''')
+        # A town mapped as a point and again as an area is one town
+        seen = {}
+        for rowid, geom, cls, name in db.execute('SELECT rowid,geom,fclass,name FROM gis_osm_places_free ORDER BY rowid').fetchall():
+            (at,), others = gpkg_parts(geom), seen.setdefault((cls, name), [])
+            if name and any(math.dist(at, other) < 0.05 for other in others):
+                db.execute('DELETE FROM gis_osm_places_free WHERE rowid=?', (rowid,))
+            others.append(at)
         db.commit()
     finally:
         db.close()
@@ -665,7 +711,7 @@ def build_map(region, cut, geo, box, data_as_of, land, sheet_box):
     return {'roads': roads, 'buildings': buildings, 'land_pieces': land_pieces, 'pois': pois}
 
 
-def build_places(cut, geo, box, outlines, state):
+def build_places(cut, geo, box, outlines, regions, state):
     """The place finder: villages and other named places, named points, and roads by name and by number, each with the
     district it is in. There is no open house-number data here, so a road is one entry for each district it crosses, at
     a point on the road. Only names are indexed: a search for Kuching should not return all there is in Kuching."""
@@ -692,7 +738,13 @@ def build_places(cut, geo, box, outlines, state):
                 lon, lat = middle(geom)
                 rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 1))
             add('places', rows)
-            add('aliases', [(*ALIASES[row[0]], *row[2:]) for row in rows if row[0] in ALIASES and row[1] in ('city', 'town')])
+            aliases = [(*alias, *row[2:]) for row in rows if row[1] in ('city', 'town') for alias in ALIASES.get(row[0], ())]
+            # Tioman for Pulau Tioman, after any town of that name: rank 4 puts Sibu before the island Pulau Sibu
+            aliases += [(row[0][6:], *row[1:5], 4) for row in rows if row[0].startswith('Pulau ') and row[1] in ('island', 'islet')]
+            add('aliases', aliases)
+            known = {row[0] for row in rows if row[1] in ('city', 'town')} | {alias[0] for alias in aliases if alias[5] == 1 and alias[1] != 'city'}
+            add('regions', [(name, kind, where(lon, lat), lon, lat, 0 if kind == 'state' else 1) for name, kind, lon, lat in regions
+                            if name not in known and overlaps((lon, lat) * 2, box)])
             rows = []
             for table in ('gis_osm_pois_free', 'gis_osm_pois_a_free', "gis_osm_natural_free WHERE fclass='peak' AND"):
                 for geom, cls, name in source.execute(f"SELECT geom,fclass,name FROM {table} {'' if 'WHERE' in table else 'WHERE'} name<>''"):
@@ -740,7 +792,7 @@ def build(region, pbf):
     with osmium.io.Reader(str(pbf)) as reader:
         data_as_of = reader.header().get('osmosis_replication_timestamp', '')
     log('outlines')
-    own, outlines = find_outlines(osmium, pbf, area)
+    own, outlines, regions = find_outlines(osmium, pbf, area)
     if own:
         relation, polygons = own
         extent = bounds([p for rings in polygons for p in rings[0]])
@@ -755,11 +807,11 @@ def build(region, pbf):
     kept, coast = cut_map(osmium, pbf, cut, box)
     sheet_box = tuple(edge + (reach if i > 1 else -reach) for i, (edge, reach) in enumerate(zip(box, area['reach'])))
     land = land_rings(join_coast(coast), sheet_box)
-    dropped = drop_sea_areas(cut, land) if land else 0
+    dropped = drop_sea_areas(cut, land) if land else []
     log('drawing tables (tools/build_map.py)')
     counts = {'cut': kept, 'sea_areas_left_out': dropped, **build_map(region, cut, geo, box, data_as_of, land, sheet_box)}
     log('place finder')
-    counts['places'] = build_places(cut, geo, box, outlines, area['state'])
+    counts['places'] = build_places(cut, geo, box, outlines, regions, area['state'])
     files = {f.relative_to(staging).as_posix(): f.stat().st_size for f in sorted(geo.glob('*.sqlite'))}
     (staging / 'map-set.json').write_text(json.dumps({'name': region, 'files': files, 'bytes': sum(files.values()),
                                                       'seconds': round(time.time() - started)}, indent=1), encoding='utf-8')

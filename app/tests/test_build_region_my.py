@@ -56,6 +56,24 @@ class TagTests(unittest.TestCase):
         self.assertIsNone(builder.poi_class({'amenity': 'hospital', 'name': 'Pejabat Kesihatan Contoh'}))
 
 
+class NameTests(unittest.TestCase):
+    def test_a_hospital_pin_goes_by_its_name(self):
+        for name, cls in (('Hospital Teluk Intan', 'hospital'), ('Prince Court Medical Centre', 'hospital'), ('Institut Jantung Negara', 'hospital'),
+                          ('Blok A, Hospital Contoh', 'hospital'), ('KK Specialist Centre', 'hospital'), ('Kids Clinic', 'clinic'),
+                          ('Klinik Kesihatan Contoh', 'clinic'), ('Infinite Dental Clinic', 'dentist'), ('V CARE PHARMACY', 'pharmacy'),
+                          ('Ward 1 (Male Ward)', None), ('Jabatan Patologi', None), ('Radicare Workshop', None), ('Emergency & Trauma', None),
+                          ('Kompleks MRI Jabatan Radiologi', None), ('CITY SPEC OPTICAL', None)):
+            with self.subTest(name=name):
+                self.assertEqual(builder.named_hospital(name), cls)
+
+    def test_names_people_here_can_read(self):
+        self.assertEqual(builder.latin_name({'name': 'ماچڠ / Machang'}), 'Machang')
+        self.assertEqual(builder.latin_name({'name': 'ปาดังเบซาร์', 'name:en': 'Padang Besar'}), 'Padang Besar')
+        self.assertEqual(builder.latin_name({'name': '茶室'}), '茶室')
+        self.assertEqual(builder.latin_name({'name': 'Jalan A / Jalan B', 'name:en': 'A Road'}), 'Jalan A / Jalan B')
+        self.assertIsNone(builder.latin_name({}))
+
+
 class GeometryTests(unittest.TestCase):
     square = [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)],
               [(0.4, 0.4), (0.6, 0.4), (0.6, 0.6), (0.4, 0.6), (0.4, 0.4)]]
@@ -131,7 +149,7 @@ class SeaTests(unittest.TestCase):
                 db.executemany('INSERT INTO gis_osm_protected_areas_a_free VALUES (?,?,?)', [(park(2, 2), 'x', 'land'), (park(2, 8), 'x', 'sea')])
                 db.executemany('INSERT INTO gis_osm_landuse_a_free VALUES (?,?,?)', [(park(4, 8), 'military', 'sea'), (park(4, 8), 'residential', 'kept')])
                 db.commit()
-            self.assertEqual(builder.drop_sea_areas(cut, self.land([(12, 6), (-2, 6)])), 2)
+            self.assertEqual(builder.drop_sea_areas(cut, self.land([(12, 6), (-2, 6)])), ['sea', 'sea'])
             with contextlib.closing(sqlite3.connect(cut)) as db:
                 self.assertEqual(db.execute('SELECT name FROM gis_osm_protected_areas_a_free UNION SELECT name FROM gis_osm_landuse_a_free ORDER BY 1').fetchall(), [('kept',), ('land',)])
 
@@ -244,7 +262,7 @@ class BuildTests(unittest.TestCase):
                 builder.build('MY-12', source)
             with contextlib.closing(sqlite3.connect(Path(tmp) / 'MY-12/data/derived/geo/places.sqlite')) as db:
                 self.assertEqual(db.execute('SELECT name,detail FROM place ORDER BY name').fetchall(), [
-                    ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
+                    ('Contoh', 'Contoh, Sabah'), ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
 
 
 if __name__ == '__main__':
