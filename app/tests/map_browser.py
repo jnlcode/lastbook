@@ -17,6 +17,9 @@ BASE_ONLY = {'aerial': False, 'layers': [], 'bounds': None, 'detail': False, 'co
              'aerial_detail': None, 'aerial_rev': None, 'terrain_circle': None}
 # A map of somewhere else, as a region build (tools/build_region_de_be.py) describes one: only its own area is drawn
 BERLIN = {**BASE_ONLY, 'layers': ['hospital'], 'bounds': [13.084, 52.34, 13.762, 52.662], 'detail': True, 'meta': {'region': 'DE-BE'}, 'version': 'mDE-BEn0'}
+# The same with the country named, as server.map_info does for a region id such as MY-13
+SARAWAK = {**BASE_ONLY, 'layers': ['hospital'], 'bounds': [109.5, 0.8, 115.7, 5.1], 'detail': True, 'meta': {'region': 'MY-13', 'data_as_of': '2026-12-29T21:22:51Z'},
+           'country': 'MY', 'credits': [], 'addresses': False, 'version': 'mMY-13n0'}
 OUTSIDE = 'Outside the area this map covers'
 
 
@@ -147,6 +150,14 @@ class Map(ux_harness.LibraryTest):
     def test_a_map_of_somewhere_else_says_it_has_nothing_in_the_us(self):
         page = self.base_only('#/map?lat=39.74&lon=-104.99&z=8', BERLIN)   # Denver, with Berlin's map active
         expect(page.locator('#mstatus')).to_contain_text(OUTSIDE)
+
+    def test_a_map_outside_the_us_has_no_us_words_units_or_credits(self):
+        page = self.base_only('#/map?lat=1.2376&lon=111.4621&z=12', SARAWAK)
+        expect(page.locator('#map-us')).to_have_text('All')
+        expect(page.locator('#pq')).to_have_attribute('placeholder', 'Find a town, road or place')
+        expect(page.locator('#mattr')).to_have_text('© OpenStreetMap contributors · Natural Earth')
+        expect(page.locator('#mdate')).to_have_text('29 Dec 2026')
+        expect(page.locator('#mscale')).to_have_text(re.compile(r'^ ?\d+ k?m$'))
 
 
 if __name__ == '__main__':

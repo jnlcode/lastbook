@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Sri Aman map builder: python3 -B -m unittest app.tests.test_build_region_my_sri_aman.
+"""Offline Malaysian map builder: python3 -B -m unittest app.tests.test_build_region_my.
 
 The last class builds a small made-up district from OpenStreetMap XML; it needs pyosmium and is skipped without it."""
 import contextlib
@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import tools.build_region_my_sri_aman as builder
-from tools.build_map import gpkg_parts, pack
+import tools.build_region_my as builder
+from tools.build_map import gpkg_parts
 
 
 class TagTests(unittest.TestCase):
@@ -45,6 +45,14 @@ class TagTests(unittest.TestCase):
         self.assertEqual(builder.poi_class({'amenity': 'toilets'}), 'toilet')
         self.assertIsNone(builder.poi_class({'amenity': 'bench'}))
 
+    def test_roofs_are_not_shelters_and_clinics_are_not_hospitals(self):
+        self.assertIsNone(builder.poi_class({'amenity': 'shelter'}))
+        self.assertIsNone(builder.poi_class({'amenity': 'shelter', 'name': 'Stop 4', 'shelter_type': 'public_transport'}))
+        self.assertEqual(builder.poi_class({'amenity': 'shelter', 'name': 'Camp 5'}), 'shelter')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Klinik Kesihatan Contoh'}), 'clinic')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Hospital Contoh'}), 'hospital')
+        self.assertIsNone(builder.poi_class({'amenity': 'hospital', 'name': 'Pejabat Kesihatan Contoh'}))
+
 
 class GeometryTests(unittest.TestCase):
     square = [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)],
@@ -56,14 +64,71 @@ class GeometryTests(unittest.TestCase):
         flat = [[v for p in ring for v in p] for ring in self.square]
         self.assertEqual(gpkg_parts(builder.area_blob([self.square])), flat)
 
-    def test_stored_lines_read_back(self):
-        self.assertEqual(builder.road_points(pack([[111.5, 1.25, 111.6, 1.2], [1.0, 2.0]])), [(111.5, 1.25), (111.6, 1.2), (1.0, 2.0)])
-
     def test_inside_a_shape_with_a_hole(self):
-        self.assertTrue(builder.in_area(0.2, 0.2, [self.square]))
-        self.assertFalse(builder.in_area(0.5, 0.5, [self.square]))
-        self.assertFalse(builder.in_area(1.5, 0.5, [self.square]))
+        outline = builder.Outline([self.square])
+        self.assertTrue(outline.holds(0.2, 0.2))
+        self.assertFalse(outline.holds(0.5, 0.5))
+        self.assertFalse(outline.holds(1.5, 0.5))
         self.assertAlmostEqual(builder.area_km2([self.square]), 0.96 * 111.195 ** 2, delta=10)
+
+
+def area(ring):
+    """Signed: positive when counter-clockwise."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:])) / 2
+
+
+class SeaTests(unittest.TestCase):
+    box = (0, 0, 10, 10)
+
+    def land(self, *chains):
+        return builder.land_rings([(False, list(c)) for c in chains], self.box)
+
+    def test_ways_join_in_any_order(self):
+        ways = [(2, 3, [(2, 0), (3, 0)]), (3, 4, [(3, 0), (4, 0)]), (1, 2, [(1, 0), (2, 0)]),
+                (8, 9, [(8, 8), (9, 9)]), (9, 8, [(9, 9), (7, 9), (8, 8)])]
+        self.assertEqual(sorted(builder.join_coast(ways)), [
+            (False, [(1, 0), (2, 0), (3, 0), (4, 0)]), (True, [(8, 8), (9, 9), (7, 9), (8, 8)])])
+
+    def test_land_is_on_the_left_of_the_coast(self):
+        south, = self.land([(12, 6), (-2, 6)])
+        self.assertAlmostEqual(area(south), 60)
+        north, = self.land([(-2, 6), (12, 6)])
+        self.assertAlmostEqual(area(north), 40)
+
+    def test_a_coast_that_stops_at_the_end_of_the_extract_is_let_out_at_the_nearest_edge(self):
+        south, = self.land([(12, 6), (1, 6)])
+        self.assertAlmostEqual(area(south), 60)
+
+    def test_a_strait_leaves_two_lands_and_an_island_is_kept_whole(self):
+        both = self.land([(12, 3), (-2, 3)], [(-2, 7), (12, 7)])
+        self.assertEqual(sorted(round(area(ring)) for ring in both), [30, 30])
+        island = [(4, 4), (5, 4), (5, 5), (4, 4)]
+        rings = builder.land_rings([(False, [(12, 3), (-2, 3)]), (True, island)], self.box)
+        self.assertIn(island, rings)
+
+    def test_a_coast_that_leaves_and_returns(self):
+        land = self.land([(12, 6), (5, 6), (5, 12)], [(2, 12), (2, 6), (-2, 6)])
+        self.assertEqual([round(area(ring)) for ring in land], [60 + 12])
+
+    def test_no_coast_draws_no_sea(self):
+        self.assertIsNone(self.land([(20, 20), (30, 20)]))
+
+    def test_a_cut_through_a_bay_leaves_no_strip_between_the_two_sides(self):
+        bay = [(0, 0), (6, 0), (6, 4), (4, 4), (4, 1), (2, 1), (2, 4), (0, 4), (0, 0)]
+        above = builder.clip_half(bay, 1, 2, False)
+        self.assertEqual([round(area(ring), 6) for ring in above], [4, 4])
+        below, = builder.clip_half(bay, 1, 2, True)
+        self.assertAlmostEqual(area(below), 10)
+        whole = builder.clip_half(bay, 1, 9, True)
+        self.assertEqual((whole, builder.clip_half(bay, 1, 9, False)), ([bay], []))
+
+    def test_split_land_covers_the_same_ground(self):
+        ring = [(0, 0), (1, 0), (1, 1), (0.5, 0.2), (0, 1), (0, 0)]
+        pieces = builder.split_land(ring, (0, 0, 1, 1))
+        self.assertGreater(len(pieces), 8)
+        for x, y in ((0.1, 0.1), (0.5, 0.1), (0.25, 0.25), (0.9, 0.8), (0.5, 0.5), (0.4, 0.9)):
+            covered = any(builder.Outline([[piece]]).holds(x, y) for piece in pieces)
+            self.assertEqual(covered, builder.Outline([[ring]]).holds(x, y), (x, y))
 
 
 def osm_xml():
@@ -111,18 +176,18 @@ def osm_xml():
 class BuildTests(unittest.TestCase):
     def test_a_small_district_builds_and_a_failed_check_keeps_the_last_map(self):
         with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp) / 'region'
+            base = Path(tmp) / 'MY-13-SRI-AMAN'
             source = Path(tmp) / 'small.osm'
             source.write_text(osm_xml(), encoding='utf-8')
-            with mock.patch.multiple(builder, BASE=base, DATA=base / 'data'), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.multiple(builder, REGIONS=Path(tmp)), contextlib.redirect_stdout(io.StringIO()):
                 with mock.patch.object(builder, 'check', return_value=[]):
-                    builder.build(source)
+                    builder.build('MY-13-SRI-AMAN', source)
                 before = (base / 'data' / 'build.json').read_bytes()
                 with self.assertRaises(SystemExit):      # the real floors refuse a map this empty
-                    builder.build(source)
+                    builder.build('MY-13-SRI-AMAN', source)
             self.assertEqual((base / 'data' / 'build.json').read_bytes(), before)
             report = json.loads(before)
-            self.assertEqual(report['district']['osm_relation'], 7)
+            self.assertEqual(report['outline']['osm_relation'], 7)
             geo = base / 'data' / 'derived' / 'geo'
             with contextlib.closing(sqlite3.connect(geo / 'national.sqlite')) as db:
                 self.assertEqual(db.execute("SELECT layer,cls,name FROM feat ORDER BY layer,name").fetchall(), [
@@ -131,15 +196,13 @@ class BuildTests(unittest.TestCase):
                     ('road', 'trunk', 'Jalan Contoh'), ('waterway', 'river', 'Batang Lupar')])
                 self.assertEqual(db.execute('SELECT cls,name FROM poi').fetchall(), [('clinic', 'Klinik Contoh')])
             with contextlib.closing(sqlite3.connect(geo / 'places.sqlite')) as db:
+                inside = 'Sri Aman, Sarawak'
                 self.assertEqual(db.execute('SELECT name,kind,detail FROM place ORDER BY name').fetchall(), [
-                    ('A1', 'road number', 'Sarawak'),
-                    ('AH150', 'road number', 'Sarawak'),
-                    ('Jalan Contoh', 'road', 'Sarawak'),
-                    ('Kampung Seberang', 'village', 'outside Sarawak'),
-                    ('Kampung Tepi', 'village', 'Sarawak'),
-                    ('Klinik Contoh', 'clinic', 'Sarawak'),
-                    ('Simanggang', 'town', 'Sarawak'),
-                    ('Sri Aman', 'district', 'Sarawak')])
+                    ('A1', 'road number', inside), ('AH150', 'road number', inside), ('Jalan Contoh', 'road', inside),
+                    ('Kampung Seberang', 'village', 'outside Sarawak'), ('Kampung Tepi', 'village', 'Sarawak'),
+                    ('Klinik Contoh', 'clinic', inside), ('Simanggang', 'town', inside), ('Sri Aman', 'district', inside)])
+                found = "SELECT p.name FROM place_fts f JOIN place p ON p.id=f.rowid WHERE place_fts MATCH '\"sri\"* AND \"aman\"*'"
+                self.assertEqual(db.execute(found).fetchall(), [('Sri Aman',)])     # a district's name finds the district, not all in it
                 self.assertEqual(*[row[0] for row in db.execute(
                     "SELECT lat||','||lon FROM place WHERE name IN ('Sri Aman','Simanggang')")])
 

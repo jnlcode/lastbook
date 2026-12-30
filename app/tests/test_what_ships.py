@@ -5,8 +5,9 @@ and no household area or working name in the web/ and content/ an app build pack
   PYTHONDONTWRITEBYTECODE=1 <venv python> -B app/tests/test_what_ships.py [-v]
 
 Uses the made-up library in derived/app-build/testdata (no model). Never packaged."""
-import json, os, re, subprocess, sys, tempfile, unittest
+import contextlib, json, os, re, sqlite3, subprocess, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -101,6 +102,24 @@ class Guides(unittest.TestCase):
     def test_not_a_pack_offers_everything(self):
         self.assertIsNone(server.pack_info())
         self.assertNotIn('layers', server.map_info())
+
+    def test_a_map_outside_the_us_describes_only_itself(self):
+        self.assertEqual([server.map_country({'region': r}) for r in ('MY-13', 'DE-BE', 'US-CA', 'CA', '')], ['MY', 'DE', None, None, None])
+        with tempfile.TemporaryDirectory() as tmp:
+            db = sqlite3.connect(':memory:')
+            places = Path(tmp) / 'places.sqlite'
+            with contextlib.closing(sqlite3.connect(places)) as p:
+                p.execute('CREATE TABLE place(source TEXT)')
+                p.executemany('INSERT INTO place VALUES (?)', [('OpenStreetMap',), ('Somebody Else',)])
+                p.commit()
+            db.execute('CREATE TABLE meta(key TEXT, value TEXT)')
+            db.executemany('INSERT INTO meta VALUES (?,?)', [('region', 'MY-13'), ('bounds', '109.5,0.8,115.7,5.1')])
+            with mock.patch.multiple(server, mapdb=lambda: db, PLACEDB=places, HERE=Path(tmp)):
+                info = server.map_info()
+            db.close()
+        self.assertEqual((info['country'], info['credits'], info['addresses']), ('MY', ['Somebody Else'], False))
+        self.assertEqual(info['bounds'], [109.5, 0.8, 115.7, 5.1])
+        self.assertNotRegex(json.dumps(info['datasets']), 'US|ZIP|USGS|Census')
 
 
 class WhatShips(unittest.TestCase):
