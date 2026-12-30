@@ -51,6 +51,8 @@ class TagTests(unittest.TestCase):
         self.assertEqual(builder.poi_class({'amenity': 'shelter', 'name': 'Camp 5'}), 'shelter')
         self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Klinik Kesihatan Contoh'}), 'clinic')
         self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Hospital Contoh'}), 'hospital')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital'}), 'hospital')
+        self.assertEqual(builder.poi_class({'amenity': 'hospital', 'name': 'Contoh Polyclinic'}), 'clinic')
         self.assertIsNone(builder.poi_class({'amenity': 'hospital', 'name': 'Pejabat Kesihatan Contoh'}))
 
 
@@ -99,6 +101,10 @@ class SeaTests(unittest.TestCase):
         south, = self.land([(12, 6), (1, 6)])
         self.assertAlmostEqual(area(south), 60)
 
+    def test_an_island_the_extract_holds_part_of_is_closed_on_itself(self):
+        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7)])
+        self.assertEqual([round(area(ring)) for ring in rings], [30, 1])
+
     def test_a_strait_leaves_two_lands_and_an_island_is_kept_whole(self):
         both = self.land([(12, 3), (-2, 3)], [(-2, 7), (12, 7)])
         self.assertEqual(sorted(round(area(ring)) for ring in both), [30, 30])
@@ -109,6 +115,21 @@ class SeaTests(unittest.TestCase):
     def test_a_coast_that_leaves_and_returns(self):
         land = self.land([(12, 6), (5, 6), (5, 12)], [(2, 12), (2, 6), (-2, 6)])
         self.assertEqual([round(area(ring)) for ring in land], [60 + 12])
+
+    def test_a_marine_park_is_left_out_and_a_land_park_kept(self):
+        def park(x, y):
+            return builder.area_blob([[[(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1), (x, y)]]])
+        with tempfile.TemporaryDirectory() as tmp:
+            cut = Path(tmp) / 'cut.gpkg'
+            with contextlib.closing(sqlite3.connect(cut)) as db:
+                for table in ('gis_osm_protected_areas_a_free', 'gis_osm_landuse_a_free'):
+                    db.execute(f'CREATE TABLE {table}(geom, fclass, name)')
+                db.executemany('INSERT INTO gis_osm_protected_areas_a_free VALUES (?,?,?)', [(park(2, 2), 'x', 'land'), (park(2, 8), 'x', 'sea')])
+                db.executemany('INSERT INTO gis_osm_landuse_a_free VALUES (?,?,?)', [(park(4, 8), 'military', 'sea'), (park(4, 8), 'residential', 'kept')])
+                db.commit()
+            self.assertEqual(builder.drop_sea_areas(cut, self.land([(12, 6), (-2, 6)])), 2)
+            with contextlib.closing(sqlite3.connect(cut)) as db:
+                self.assertEqual(db.execute('SELECT name FROM gis_osm_protected_areas_a_free UNION SELECT name FROM gis_osm_landuse_a_free ORDER BY 1').fetchall(), [('kept',), ('land',)])
 
     def test_no_coast_draws_no_sea(self):
         self.assertIsNone(self.land([(20, 20), (30, 20)]))
@@ -159,6 +180,11 @@ def osm_xml():
     node(111.46, 1.24, place='town', name='Simanggang', population='30000')
     node(111.62, 1.1, place='village', name='Kampung Tepi')
     node(111.4, 0.96, place='village', name='Kampung Seberang')
+    relations.append((10, way(box(116.0, 5.8, 0.3)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '6', 'name': 'Contoh'}))
+    relations.append((11, way(box(119.0, 5.0, 0.3)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '6', 'name': 'Sitangkai'}))
+    node(116.1, 5.9, place='village', name='Kampung Utara')
+    node(116.2, 5.95, natural='peak', name='Gunung Contoh')
+    node(119.1, 5.1, place='village', name='Kampung Laut')
     node(114.0, 4.0, place='village', name='Kampung Jauh')
 
     def tag_xml(tags):
@@ -205,6 +231,16 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(db.execute(found).fetchall(), [('Sri Aman',)])     # a district's name finds the district, not all in it
                 self.assertEqual(*[row[0] for row in db.execute(
                     "SELECT lat||','||lon FROM place WHERE name IN ('Sri Aman','Simanggang')")])
+
+    def test_sabah_is_cut_by_its_box_and_knows_its_districts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'small.osm'
+            source.write_text(osm_xml(), encoding='utf-8')
+            with mock.patch.multiple(builder, REGIONS=Path(tmp), check=lambda *a: []), contextlib.redirect_stdout(io.StringIO()):
+                builder.build('MY-12', source)
+            with contextlib.closing(sqlite3.connect(Path(tmp) / 'MY-12/data/derived/geo/places.sqlite')) as db:
+                self.assertEqual(db.execute('SELECT name,detail FROM place ORDER BY name').fetchall(), [
+                    ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
 
 
 if __name__ == '__main__':

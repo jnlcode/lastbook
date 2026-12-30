@@ -19,7 +19,7 @@ python3 server.py --data derived/regions/MY-13/demo --no-index
 
 The program never uses the network. Everything goes under `derived/regions/MY-13/`. A build is staged in `data.new/`
 and replaces `data/` only when it passes `check`. `data/build.json` records the source file (size, MD5, SHA-256, data
-date), the box, the counts and every output. A build took 4 to 10 minutes and under 1.2 GB of memory on a MacBook.
+date), the box, the counts and every output. A build took 3 to 10 minutes and under 1.2 GB of memory on a MacBook.
 
 The source is OpenStreetMap, ODbL 1.0, "© OpenStreetMap contributors".
 
@@ -39,7 +39,7 @@ included.
 | Road segments | 189,676 |
 | Buildings | 167,565 |
 | Named places (towns, villages, neighbourhoods) | 3,386 |
-| Hospitals and clinics | 65 and 259 |
+| Hospitals and clinics | 64 and 260 |
 | Pharmacies | 198 |
 | Fire stations and police | 63 and 118 |
 | Schools and community halls | 933 and 158 |
@@ -56,7 +56,7 @@ numbers, and says which district each is in.
 
 - An unnamed shelter, or one marked as a bus stop or picnic roof, gets no pin. The data has 975 "shelters", 790 of
   them around Miri and nearly all unnamed. Only 5 are left.
-- A place named "Klinik ..." but mapped as a hospital gets a clinic pin. There were 10.
+- A place named as a clinic ("Klinik ...", "Pusat Kesihatan ...") but mapped as a hospital gets a clinic pin.
 - A district health office mapped as a hospital gets no pin.
 
 ## What it lacks
