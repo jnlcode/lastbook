@@ -1,0 +1,169 @@
+{
+  "country": "Malaysia",
+  "code": "MY",
+  "calling_code": "+60",
+  "languages": [
+    "ms",
+    "zh",
+    "ta"
+  ],
+  "general": "999",
+  "services": [
+    {
+      "kind": "general",
+      "name": "Talian Kecemasan 999",
+      "number": "999",
+      "how": [
+        "call",
+        "app"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "kecemasan",
+          "ambulans",
+          "bomba",
+          "polis",
+          "kebakaran"
+        ],
+        "zh": [
+          "紧急",
+          "救护车",
+          "消防",
+          "警察",
+          "报警"
+        ],
+        "ta": [
+          "அவசரம்",
+          "ஆம்புலன்ஸ்",
+          "தீயணைப்பு",
+          "போலீஸ்"
+        ],
+        "en": [
+          "emergency",
+          "ambulance",
+          "fire",
+          "police",
+          "rescue"
+        ]
+      },
+      "when": "One number for the police, ambulance, fire and rescue, and civil defence. Calls are free. The SaveME999 app is an extra way to reach the emergency services; it has to be installed and registered first, and the voice call stays the main way.",
+      "source": [
+        "https://www.civildefence.gov.my/999-emergency-services/?lang=en",
+        "https://tm.com.my/news/statement_ng_mers_999"
+      ],
+      "url": "https://www.civildefence.gov.my/999-emergency-services/?lang=en",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "poison",
+      "name": "Pusat Racun Negara (National Poison Centre)",
+      "number": "04 6536 999",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "racun",
+          "keracunan",
+          "pusat racun"
+        ],
+        "zh": [
+          "中毒",
+          "毒药"
+        ],
+        "ta": [
+          "விஷம்"
+        ],
+        "en": [
+          "poison",
+          "poisoning",
+          "poison centre"
+        ]
+      },
+      "when": "Advice on poisoning. Monday to Friday 8 am to 10 pm; Saturday, Sunday and public holidays 8 am to 5 pm. Outside these hours, or in an emergency, call 999.",
+      "source": [
+        "https://prn.usm.my/index.php/servicesv2/dpis",
+        "https://www.civildefence.gov.my/999-emergency-services/?lang=en"
+      ],
+      "url": "https://prn.usm.my/index.php/servicesv2/dpis",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "crisis",
+      "name": "Talian HEAL",
+      "number": "15555",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "kesihatan mental",
+          "bunuh diri",
+          "krisis"
+        ],
+        "zh": [
+          "自杀",
+          "心理健康"
+        ],
+        "ta": [
+          "தற்கொலை",
+          "மனநலம்"
+        ],
+        "en": [
+          "suicide",
+          "mental health",
+          "crisis"
+        ]
+      },
+      "when": "Mental health support line of the Ministry of Health. Every day, including public holidays, 8 am to midnight. If someone is in immediate danger, call 999.",
+      "source": "https://www.unicef.org/malaysia/helplines-malaysia-children-child-rights-issues",
+      "checked_on": "2026-12-30",
+      "verified": "found_online"
+    },
+    {
+      "kind": "other",
+      "name": "Talian Kasih",
+      "number": "15999",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "penderaan",
+          "kebajikan",
+          "kaunseling",
+          "gangguan seksual"
+        ],
+        "zh": [
+          "虐待",
+          "福利"
+        ],
+        "ta": [
+          "துன்புறுத்தல்",
+          "உதவி"
+        ],
+        "en": [
+          "abuse",
+          "child abuse",
+          "welfare",
+          "counselling"
+        ]
+      },
+      "when": "For reporting child abuse, neglect or sexual harassment, and for counselling, welfare help and protection. Toll-free, 24 hours a day, 7 days a week.",
+      "source": "https://www.kpwkm.gov.my/portal-main/article?id=talian-kasih",
+      "url": "https://www.kpwkm.gov.my/portal-main/article?id=talian-kasih",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    }
+  ]
+}

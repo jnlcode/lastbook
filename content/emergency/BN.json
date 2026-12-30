@@ -1,0 +1,109 @@
+{
+  "country": "Brunei",
+  "code": "BN",
+  "calling_code": "+673",
+  "languages": [
+    "ms"
+  ],
+  "general": null,
+  "services": [
+    {
+      "kind": "ambulance",
+      "name": "Emergency Medical Services (EMS) Ambulance Service",
+      "number": "991",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "ambulans",
+          "kecemasan"
+        ],
+        "en": [
+          "ambulance",
+          "emergency"
+        ]
+      },
+      "when": "",
+      "source": "https://www.moh.gov.bn/SiteCollectionDocuments/Occupational%20Health%20Division/first%20aid/form02-07-22.pdf",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "fire",
+      "name": "Bomba (Fire Brigade)",
+      "number": "995",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "bomba",
+          "kebakaran",
+          "api"
+        ],
+        "en": [
+          "fire",
+          "fire brigade"
+        ]
+      },
+      "when": "",
+      "source": "https://www.moh.gov.bn/SiteCollectionDocuments/Occupational%20Health%20Division/first%20aid/form02-07-22.pdf",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "police",
+      "name": "Royal Brunei Police Force",
+      "number": "993",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "polis"
+        ],
+        "en": [
+          "police"
+        ]
+      },
+      "when": "",
+      "source": [
+        "https://www.polis.gov.bn/wp/P.aspx",
+        "https://www.moh.gov.bn/SiteCollectionDocuments/Occupational%20Health%20Division/first%20aid/form02-07-22.pdf"
+      ],
+      "url": "https://www.polis.gov.bn/wp/P.aspx",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "other",
+      "name": "Search and Rescue",
+      "number": "998",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "ms": [
+          "mencari dan menyelamat"
+        ],
+        "en": [
+          "search and rescue",
+          "rescue"
+        ]
+      },
+      "when": "",
+      "source": "https://www.moh.gov.bn/SiteCollectionDocuments/Occupational%20Health%20Division/first%20aid/form02-07-22.pdf",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    }
+  ]
+}
