@@ -1,0 +1,122 @@
+{
+ "id": "my-haze",
+ "mode": "now",
+ "title": "Haze and smoke",
+ "short": "Cleaner air at home, masks, who is at risk",
+ "intro": "Helps when smoke from forest, peat or land fires makes the air bad. The sources are US advice about wildfire smoke.",
+ "keywords": [
+  "haze",
+  "smoke",
+  "air quality",
+  "API",
+  "PSI",
+  "PM2.5",
+  "mask",
+  "N95",
+  "asthma",
+  "air purifier",
+  "peat fire",
+  "jerebu",
+  "asap"
+ ],
+ "choices": [
+  {
+   "id": "inside",
+   "label": "The air outside is smoky",
+   "hint": "Haze, high air pollution reading",
+   "read": [
+    {
+     "doc": "my-smoke-now",
+     "page": 1,
+     "label": "EPA: keeping smoke out of the house",
+     "note": "Staying inside with windows and doors closed, recirculating air, filters and air cleaners, and who is at greater risk. EPA, 2026."
+    },
+    {
+     "doc": "my-smoke-now",
+     "page": 2,
+     "label": "EPA: a cleaner air room, and what makes indoor air worse",
+     "note": "Setting up one cleaner room, why to avoid candles, incense, smoking and frying, and what to do if it gets too hot."
+    }
+   ]
+  },
+  {
+   "id": "outside",
+   "label": "I have to go out",
+   "hint": "Work, school, driving, masks",
+   "read": [
+    {
+     "doc": "my-smoke-now",
+     "page": 2,
+     "label": "EPA: masks, driving and outdoor activity",
+     "note": "A snug N95, why dust masks and bandanas are not enough, recirculating car air, and avoiding strenuous activity."
+    }
+   ]
+  },
+  {
+   "id": "sick",
+   "label": "Someone has asthma, a heart or lung condition, or feels ill",
+   "hint": "Cough, wheeze, short of breath",
+   "read": [
+    {
+     "doc": "my-smoke-now",
+     "page": 1,
+     "label": "EPA: who is at greater risk",
+     "note": "The groups more likely to be harmed by smoke, with ways to lower exposure."
+    },
+    {
+     "doc": "my-smoke-now",
+     "page": 3,
+     "label": "EPA: medicine, asthma plans and contacting a doctor",
+     "note": "Keeping medicine and food at home, following an asthma plan, and contacting a health provider if sick."
+    }
+   ]
+  }
+ ],
+ "limits": [
+  {
+   "text": "Do not rely on dust masks or bandanas for protection from smoke.",
+   "doc": "my-smoke-now",
+   "page": 2
+  },
+  {
+   "text": "Children under 2 years old should not wear a respirator.",
+   "doc": "my-smoke-now",
+   "page": 2
+  },
+  {
+   "text": "Seek shelter elsewhere if you cannot tolerate smoke and cannot stay cool indoors with the windows closed.",
+   "doc": "my-smoke-now",
+   "page": 2
+  },
+  {
+   "text": "People with asthma, COPD or other lung conditions should take precautions in poor air quality because it can worsen symptoms.",
+   "doc": "a90ff7e6f3cf01"
+  }
+ ],
+ "prepare": [
+  {
+   "doc": "my-smoke-prepare",
+   "page": 1,
+   "label": "EPA: get ready before smoke season",
+   "note": "Checking air quality, talking to a health provider, buying an air cleaner early, and choosing a cleaner air room. EPA, 2026."
+  },
+  {
+   "doc": "my-smoke-prepare",
+   "page": 2,
+   "label": "EPA: staying cool, supplies, N95s and pets",
+   "note": "Planning for heat and smoke together, stocking food and medicine, and a supply of N95 respirators."
+  }
+ ],
+ "learn": [
+  {
+   "doc": "a90ff7e6f3cf01",
+   "label": "Ready.gov: protecting yourself from smoke",
+   "note": "N95 masks, a closed-off room with a portable air cleaner, high-efficiency HVAC filters on recirculate, and extra caution for lung conditions."
+  }
+ ],
+ "related": [
+  "shelter",
+  "health",
+  "hurt"
+ ]
+}

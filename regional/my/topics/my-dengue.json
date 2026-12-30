@@ -1,0 +1,97 @@
+{
+ "id": "my-dengue",
+ "mode": "now",
+ "title": "Dengue",
+ "short": "Fever care, warning signs, mosquitoes",
+ "intro": "Helps with a fever that might be dengue, the signs that mean hospital, and stopping mosquitoes breeding at home.",
+ "keywords": [
+  "dengue",
+  "mosquito",
+  "aedes",
+  "paracetamol",
+  "denggi",
+  "demam",
+  "nyamuk"
+ ],
+ "choices": [
+  {
+   "id": "warning",
+   "label": "The person is getting worse",
+   "hint": "Belly pain, repeated vomiting, bleeding, very tired or restless",
+   "read": [
+    {
+     "doc": "my-dengue-care",
+     "label": "CDC: caring for someone with dengue",
+     "note": "Rest, fluids, which fever medicine to use and which to avoid, and the warning signs of severe dengue. CDC, December 2026."
+    }
+   ]
+  },
+  {
+   "id": "fever",
+   "label": "It might be dengue",
+   "hint": "High temperature with aches, rash or pain behind the eyes",
+   "read": [
+    {
+     "doc": "my-dengue-symptoms",
+     "label": "CDC: symptoms of dengue and testing",
+     "note": "What dengue feels like, how long it usually lasts, and testing. CDC, December 2026."
+    },
+    {
+     "doc": "my-dengue-care",
+     "label": "CDC: caring for someone with dengue",
+     "note": "Rest, fluids, which fever medicine to use and which to avoid, and the warning signs of severe dengue. CDC, December 2026."
+    }
+   ]
+  },
+  {
+   "id": "mosquito",
+   "label": "Mosquitoes are breeding near home",
+   "hint": "Standing water in pots, tyres or gutters",
+   "read": [
+    {
+     "doc": "my-mosquito-home",
+     "label": "CDC: mosquito control in and around the home",
+     "note": "Weekly emptying and scrubbing of anything that holds water, covering tanks, screens, and insecticides. Product registration and phone numbers are for the US."
+    },
+    {
+     "doc": "my-dengue-prevent",
+     "label": "CDC: preventing dengue",
+     "note": "Repellent, long loose clothing, screens and bed nets. Partly written for US travellers."
+    }
+   ]
+  }
+ ],
+ "limits": [
+  {
+   "text": "Go to a clinic or emergency room immediately for belly pain, vomiting at least 3 times in 24 hours, bleeding from the nose or gums, vomiting blood, blood in the stool, or extreme tiredness or restlessness.",
+   "doc": "my-dengue-care"
+  },
+  {
+   "text": "Warning signs usually begin 24 to 48 hours after the fever has gone. Severe dengue can become life-threatening within a few hours.",
+   "doc": "my-dengue-care"
+  },
+  {
+   "text": "Do not take aspirin or ibuprofen for dengue.",
+   "doc": "my-dengue-care"
+  }
+ ],
+ "prepare": [
+  {
+   "doc": "my-mosquito-home",
+   "label": "CDC: mosquito control in and around the home",
+   "note": "Weekly emptying and scrubbing of anything that holds water, covering tanks, screens, and insecticides. Product registration and phone numbers are for the US."
+  }
+ ],
+ "learn": [
+  {
+   "doc": "my-dengue-prevent",
+   "label": "CDC: preventing dengue",
+   "note": "Mosquito bite prevention at home and when travelling."
+  }
+ ],
+ "related": [
+  "my-flood",
+  "health",
+  "hurt"
+ ]
+}

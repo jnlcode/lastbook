@@ -1,0 +1,234 @@
+{
+ "id": "my-jungle",
+ "mode": "now",
+ "title": "Lost or stuck in the jungle",
+ "short": "Stay found, find your way, plants to avoid",
+ "intro": "For hikers and villagers caught out in forest: staying put, being found, finding direction, and what not to touch or eat. It does not say which wild plants are safe to eat.",
+ "keywords": [
+  "jungle",
+  "rainforest",
+  "forest",
+  "lost",
+  "hiking",
+  "trail",
+  "compass",
+  "navigation",
+  "map",
+  "poisonous plant",
+  "nettle",
+  "castor",
+  "jatropha",
+  "signal",
+  "rescue",
+  "hutan",
+  "sesat",
+  "ular",
+  "jelatang",
+  "jarak"
+ ],
+ "choices": [
+  {
+   "id": "lost",
+   "label": "I am lost",
+   "hint": "Off the trail, no signal, getting dark",
+   "read": [
+    {
+     "doc": "my-lost",
+     "label": "Stop, think, observe, plan",
+     "note": "US Forest Service page on staying calm and staying put, retracing your route in your mind, and when not to move. Written for US forests."
+    },
+    {
+     "doc": "5b0efa0b70cb98",
+     "page": 137,
+     "label": "Choose a safe shelter site",
+     "note": "US Army survival manual (2018) checklist: protection from wind and rain, no dead trees above, away from flash-flood and slide areas. Written for soldiers."
+    },
+    {
+     "doc": "8bb952fd2f238b",
+     "page": 200,
+     "label": "Army signaling techniques (historical FM 21-76)",
+     "note": "1992 Army manual, superseded: getting attention with fire, light, contrast and patterns. Military context; wilderness focus."
+    }
+   ]
+  },
+  {
+   "id": "direction",
+   "label": "I need to find my direction",
+   "hint": "Map, compass, sun",
+   "read": [
+    {
+     "doc": "bf9e99715ecdde",
+     "page": 1,
+     "label": "USGS: finding your way with map and compass",
+     "note": "Map scale, symbols, bearings and why the compass points to magnetic, not true, north."
+    },
+    {
+     "doc": "5b0efa0b70cb98",
+     "page": 168,
+     "label": "Walking a compass bearing with steering marks",
+     "note": "Army method for dead reckoning: sight a landmark on your bearing, close the compass, walk to it, repeat."
+    },
+    {
+     "doc": "5b0efa0b70cb98",
+     "page": 161,
+     "label": "Finding direction from the sun and shadows",
+     "note": "Army ATP 3-50.21 (2018): using the sun and shadows to find north; following pages cover stars and other methods."
+    }
+   ]
+  },
+  {
+   "id": "plants",
+   "label": "Is this plant dangerous?",
+   "hint": "Stinging leaves, itchy pods, unknown fruit or berries",
+   "read": [
+    {
+     "doc": "my-plants-to-avoid",
+     "page": 1,
+     "label": "Physic nut, castor oil plant and tree nettle",
+     "note": "1943 US Army text on two common shrubs with poisonous seeds and a tree with stinging hairs. Old source; local names are historical."
+    },
+    {
+     "doc": "my-plants-to-avoid",
+     "page": 3,
+     "label": "Drawing: castor oil plant and its seeds",
+     "note": "1943 line drawing of the lobed leaves, spiny pods and mottled seeds. The page before shows physic nut; the pages after show tree nettle."
+    },
+    {
+     "doc": "my-plants-to-avoid",
+     "page": 6,
+     "label": "Drawing: cowhage pods and hairs",
+     "note": "1943 drawing of a climbing vine with hairy pods, and why its hairs are dangerous in the eyes. The description starts two pages earlier."
+    },
+    {
+     "doc": "5b0efa0b70cb98",
+     "page": 42,
+     "label": "Common myths about poisonous plants",
+     "note": "Army survival manual (2018) page on why plant toxicity varies and why look-alikes such as poison hemlock and wild carrot fool people."
+    }
+   ]
+  },
+  {
+   "id": "snakebite",
+   "label": "Snakebite on the trail",
+   "hint": "Far from a road or clinic",
+   "read": [
+    {
+     "doc": "med-2e83e22162a9a006",
+     "page": 340,
+     "label": "IFRC: keep the person as still as possible",
+     "note": "IFRC 2025 key action and steps: a sling for an arm, no walking on a bitten leg, the bite at or below heart level, and removing jewellery before it swells."
+    },
+    {
+     "doc": "med-2e83e22162a9a006",
+     "page": 342,
+     "label": "No tourniquet, sucking, cold compress, rubbing or cutting",
+     "note": "IFRC 2025 caution: these may cause further harm. Also washing the wound and carrying the person when help is far away, and telling medical staff the type of snake."
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "label": "I need water",
+   "hint": "Stream, river or rain",
+   "read": [
+    {
+     "doc": "med-ea4055db35ff180d",
+     "page": 12,
+     "label": "Surface water versus groundwater",
+     "note": "Hesperian page explaining that surface water must be treated before drinking and how groundwater can still be contaminated."
+    }
+   ]
+  },
+  {
+   "id": "heat",
+   "label": "Someone is overheating",
+   "hint": "Hot, dizzy, confused after walking",
+   "read": [
+    {
+     "doc": "med-2e83e22162a9a006",
+     "page": 446,
+     "label": "Heat illness: cool the person fast",
+     "note": "IFRC 2025 on heat exhaustion and heatstroke, cooling methods, and when to call emergency services. Next page lists the warning signs."
+    }
+   ]
+  }
+ ],
+ "limits": [
+  {
+   "text": "If you are not confident in a way out, stay put. Also stay put at nightfall, if injured, or if near exhaustion.",
+   "doc": "my-lost"
+  },
+  {
+   "text": "Following a stream downhill is a last resort: it is difficult and dangerous.",
+   "doc": "my-lost"
+  },
+  {
+   "text": "The seeds of physic nut and castor oil plant are poisonous and are not to be eaten under any circumstances.",
+   "doc": "my-plants-to-avoid",
+   "page": 1
+  },
+  {
+   "text": "Cowhage hairs in the eyes cause intense inflammation and may be really dangerous.",
+   "doc": "my-plants-to-avoid",
+   "page": 6
+  },
+  {
+   "text": "Many poisonous plants look like edible ones; boiling removes many poisons but not all.",
+   "doc": "5b0efa0b70cb98",
+   "page": 42
+  },
+  {
+   "text": "There is no field test to tell if an unknown mushroom is edible; some wild mushrooms are hard even for experts to identify.",
+   "doc": "5b0efa0b70cb98",
+   "page": 78
+  },
+  {
+   "text": "Do not apply a tourniquet, suck out the venom, apply a cold compress, rub the bite or cut the wound after a snakebite; these may cause further harm.",
+   "doc": "med-2e83e22162a9a006",
+   "page": 342
+  },
+  {
+   "text": "Surface water from rivers, streams, lakes and ponds is often contaminated and should not be drunk unless treated first.",
+   "doc": "med-ea4055db35ff180d",
+   "page": 12
+  }
+ ],
+ "prepare": [
+  {
+   "doc": "my-lost",
+   "label": "Before you go: what to pack and who to tell",
+   "note": "US Forest Service page: water, food, map, compass, light, telling someone your exact plans, and not going alone."
+  },
+  {
+   "doc": "video-0cF0ovA3FtY",
+   "label": "Video: how to use a compass (REI)",
+   "note": "Seven-minute captioned beginner video on the parts of a baseplate compass and taking a bearing."
+  }
+ ],
+ "learn": [
+  {
+   "doc": "5b0efa0b70cb98",
+   "label": "US Army ATP 3-50.21 Survival (2018)",
+   "note": "Military field survival manual, written for soldiers. Covers shelter, water, navigation and signalling."
+  },
+  {
+   "doc": "78a5c135618251",
+   "label": "USGS: using a compass with a topographic map",
+   "note": "How to orient a USGS topo map and take bearings, including declination."
+  },
+  {
+   "doc": "8bb952fd2f238b",
+   "page": 109,
+   "label": "Poisonous plants chapter (historical Army manual)",
+   "note": "Older FM 21-76 Army survival manual chapter on how plants poison by eating, contact and absorption."
+  }
+ ],
+ "related": [
+  "my-flood",
+  "my-dengue",
+  "comms",
+  "hurt",
+  "water",
+  "grow"
+ ]
+}
