@@ -1653,10 +1653,43 @@ def map_info():
         geo.append({'label': 'Aerial photos, whole US (USGS The National Map: USDA NAIP and other orthoimagery)', 'status': 'Zoom 0-15 nationwide, 16 in California and towns · downloading'})
     pack = pack_info()
     extra = {'aerial': has_aerial()}
-    if pack:
+    country = map_country(meta)
+    if pack or country:
         extra.update(map_contents())
         geo = pack_datasets(extra)
+    if country:
+        geo, credits = region_datasets()
+        extra.update(country=country, credits=credits, addresses=has_addresses(), bounds=meta_bounds(meta) or extra['bounds'])
     return {**extra, 'meta': meta, 'datasets': geo, 'national': {k: v for k, v in national_status().items() if k not in ('source', 'database')}, 'version': data_version(), 'aerial_detail': detail, 'aerial_rev': rev, 'terrain_circle': tdetail}
+
+
+def map_country(meta):
+    """'MY' for a map outside the US, whose region id starts with its country (MY-13, DE-BE); None for a US map."""
+    code = re.match(r'([A-Z]{2})-', meta.get('region') or '')
+    return code[1] if code and code[1] != 'US' else None
+
+
+def meta_bounds(meta):
+    try:
+        w, s, e, n = (float(v) for v in meta['bounds'].split(','))
+    except (KeyError, ValueError):
+        return None
+    return [w, s, e, n]
+
+
+def has_addresses():
+    return any((HERE / 'derived' / 'geo' / 'addresses').glob('*.sqlite'))
+
+
+def region_datasets():
+    """The panel beside a map outside the US, and who else to credit: only what its own files hold."""
+    out = [{'label': 'Roads, water, buildings, places and help points (OpenStreetMap)', 'status': 'Only inside the area this map covers. A blank area may just not be mapped yet.'}]
+    sources = sorted(s for s in _distinct(PLACEDB, 'SELECT DISTINCT source FROM place') if s)
+    if sources:
+        out.append({'label': f"Place names ({', '.join(sources)})", 'status': 'Used by the search box'})
+    out.append({'label': 'Street addresses', 'status': 'Used by the search box'} if has_addresses() else
+               {'label': 'No house numbers', 'status': 'Search for a town, road or place instead.'})
+    return out, [s for s in sources if s != 'OpenStreetMap']
 
 
 def pack_datasets(have):
