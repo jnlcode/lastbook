@@ -1,0 +1,156 @@
+{
+  "country": "Singapore",
+  "code": "SG",
+  "calling_code": "+65",
+  "languages": [
+    "en",
+    "ms",
+    "zh",
+    "ta"
+  ],
+  "general": null,
+  "services": [
+    {
+      "kind": "ambulance",
+      "name": "SCDF emergency ambulance and fire",
+      "number": "995",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "en": [
+          "ambulance",
+          "fire",
+          "emergency"
+        ],
+        "ms": [
+          "ambulans",
+          "bomba",
+          "kecemasan"
+        ],
+        "zh": [
+          "救护车",
+          "消防",
+          "紧急"
+        ],
+        "ta": [
+          "ஆம்புலன்ஸ்",
+          "தீயணைப்பு",
+          "அவசரம்"
+        ]
+      },
+      "when": "For life-threatening medical emergencies, fire and rescue. The Civil Defence Force does not charge for emergency cases it takes to hospital, but does charge for non-emergency cases.",
+      "source": [
+        "https://www.scdf.gov.sg/home/about-us/information-on-ems",
+        "https://scdf.gov.sg/home/about-us/information-on-ems/sms-70995-emergency-service",
+        "https://www.scdf.gov.sg/"
+      ],
+      "url": "https://www.scdf.gov.sg/home/about-us/information-on-ems",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "police",
+      "name": "Singapore Police Force",
+      "number": "999",
+      "how": [
+        "call"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "en": [
+          "police",
+          "emergency"
+        ],
+        "ms": [
+          "polis",
+          "kecemasan"
+        ],
+        "zh": [
+          "警察",
+          "报警"
+        ],
+        "ta": [
+          "போலீஸ்"
+        ]
+      },
+      "when": "For immediate police help.",
+      "source": "https://www.police.gov.sg/contact-us",
+      "url": "https://www.police.gov.sg/contact-us",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "ambulance",
+      "name": "SCDF emergency SMS",
+      "number": "70995",
+      "how": [
+        "sms"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "en": [
+          "ambulance",
+          "fire",
+          "emergency"
+        ],
+        "ms": [
+          "ambulans",
+          "bomba",
+          "kecemasan"
+        ],
+        "zh": [
+          "救护车",
+          "消防",
+          "紧急"
+        ],
+        "ta": [
+          "ஆம்புலன்ஸ்",
+          "தீயணைப்பு",
+          "அவசரம்"
+        ]
+      },
+      "when": "For people who are deaf, hard of hearing or have a speech impairment. Say whether a fire engine or an ambulance is needed, where, and what has happened. Anyone who can speak should call 995.",
+      "source": "https://scdf.gov.sg/home/about-us/information-on-ems/sms-70995-emergency-service",
+      "url": "https://scdf.gov.sg/home/about-us/information-on-ems/sms-70995-emergency-service",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    },
+    {
+      "kind": "police",
+      "name": "Police emergency SMS",
+      "number": "70999",
+      "how": [
+        "sms"
+      ],
+      "works_from": [],
+      "free": null,
+      "keywords": {
+        "en": [
+          "police",
+          "emergency"
+        ],
+        "ms": [
+          "polis",
+          "kecemasan"
+        ],
+        "zh": [
+          "警察",
+          "报警"
+        ],
+        "ta": [
+          "போலீஸ்"
+        ]
+      },
+      "when": "For immediate police help when it is not safe to talk. Otherwise call 999.",
+      "source": "https://www.police.gov.sg/contact-us",
+      "url": "https://www.police.gov.sg/contact-us",
+      "checked_on": "2026-12-30",
+      "verified": "official"
+    }
+  ]
+}
