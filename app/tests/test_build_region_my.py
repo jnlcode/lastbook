@@ -99,6 +99,10 @@ class SeaTests(unittest.TestCase):
         south, = self.land([(12, 6), (1, 6)])
         self.assertAlmostEqual(area(south), 60)
 
+    def test_an_island_the_extract_holds_part_of_is_closed_on_itself(self):
+        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7)])
+        self.assertEqual([round(area(ring)) for ring in rings], [30, 1])
+
     def test_a_strait_leaves_two_lands_and_an_island_is_kept_whole(self):
         both = self.land([(12, 3), (-2, 3)], [(-2, 7), (12, 7)])
         self.assertEqual(sorted(round(area(ring)) for ring in both), [30, 30])
@@ -159,6 +163,10 @@ def osm_xml():
     node(111.46, 1.24, place='town', name='Simanggang', population='30000')
     node(111.62, 1.1, place='village', name='Kampung Tepi')
     node(111.4, 0.96, place='village', name='Kampung Seberang')
+    relations.append((10, way(box(116.0, 5.8, 0.3)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '6', 'name': 'Contoh'}))
+    relations.append((11, way(box(119.0, 5.0, 0.3)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '6', 'name': 'Sitangkai'}))
+    node(116.1, 5.9, place='village', name='Kampung Utara')
+    node(119.1, 5.1, place='village', name='Kampung Laut')
     node(114.0, 4.0, place='village', name='Kampung Jauh')
 
     def tag_xml(tags):
@@ -205,6 +213,16 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(db.execute(found).fetchall(), [('Sri Aman',)])     # a district's name finds the district, not all in it
                 self.assertEqual(*[row[0] for row in db.execute(
                     "SELECT lat||','||lon FROM place WHERE name IN ('Sri Aman','Simanggang')")])
+
+    def test_sabah_is_cut_by_its_box_and_knows_its_districts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'small.osm'
+            source.write_text(osm_xml(), encoding='utf-8')
+            with mock.patch.multiple(builder, REGIONS=Path(tmp), check=lambda *a: []), contextlib.redirect_stdout(io.StringIO()):
+                builder.build('MY-12', source)
+            with contextlib.closing(sqlite3.connect(Path(tmp) / 'MY-12/data/derived/geo/places.sqlite')) as db:
+                self.assertEqual(db.execute('SELECT name,detail FROM place ORDER BY name').fetchall(), [
+                    ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
 
 
 if __name__ == '__main__':
