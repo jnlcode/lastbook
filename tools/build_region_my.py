@@ -40,7 +40,10 @@ REGIONS = ROOT / 'derived' / 'regions'
 SOURCE_PAGE = 'https://download.geofabrik.de/asia/malaysia-singapore-brunei.html'
 MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little past the region's line
 SEA_CELL = 0.25     # degrees: the land is stored in squares of about this size, so a tile reads only its own piece
-TOWN = 'Simanggang'     # OpenStreetMap's name for the town of Sri Aman, which people also search for as Sri Aman
+TOWN = 'Simanggang'
+# What people also search for, where OpenStreetMap gives the town another name: town, the other name and its kind
+ALIASES = {TOWN: ('Sri Aman', 'district'), 'Bandar Victoria': ('Labuan', 'federal territory')}
+NOT_HOSPITALS = {'Infapro', 'South Mangsee PHILIPPINES ISLAND'}     # a forest project and an island, tagged as hospitals
 
 # state: the state the region is in or is. outline: (admin_level, name) of the region's own boundary, or box where the
 # extract has no whole outline. reach: degrees past the box (west, south, east, north) where the sea is still drawn from
@@ -54,7 +57,7 @@ AREAS = {
         'state': 'Sabah', 'box': (114.97, 3.96, 119.42, 7.54), 'reach': (0.5, 0, 0, 0),
         'features': {'road': 20000, 'bldg': 30000, 'place': 1500, 'waterway': 300, 'ocean': 1, 'island': 100},
         'pois': {'hospital': 15, 'clinic': 50, 'pharmacy': 40, 'fire_station': 10, 'police': 25, 'school': 200},
-        'names': ('Kota Kinabalu', 'Sandakan', 'Tawau', 'Lahad Datu', 'Keningau', 'Ranau', 'Semporna', 'Kudat', 'Beaufort')},
+        'names': ('Kota Kinabalu', 'Sandakan', 'Tawau', 'Lahad Datu', 'Keningau', 'Ranau', 'Semporna', 'Kudat', 'Beaufort', 'Labuan')},
     'MY-13': {
         'state': 'Sarawak', 'outline': ('4', 'Sarawak'), 'reach': (0, 0, 0.5, 0.75), 'towns': {}, 'km2': (118000, 155000),
         'features': {'road': 20000, 'bldg': 50000, 'place': 2000, 'waterway': 500, 'ocean': 1, 'island': 100},
@@ -131,8 +134,11 @@ def digest(path, name='sha256'):
 def poi_class(tags):
     if tags.get('amenity') == 'shelter' and (not tags.get('name') or tags.get('shelter_type') in ROOFS):
         return None     # most are unnamed roofs and bus stops, which someone in an emergency could take for a shelter
-    if 'hospital' in (tags.get('amenity'), tags.get('healthcare')) and re.match(r'(poli)?klinik\b', tags.get('name', ''), re.I):
-        return 'clinic'     # a clinic by its own name, mapped as a hospital
+    if 'hospital' in (tags.get('amenity'), tags.get('healthcare')) and tags.get('name'):
+        if tags['name'] in NOT_HOSPITALS:
+            return None
+        if re.match(r'(poli)?klinik\b|pusat kesihatan\b|.*\bpolyclinic\b', tags['name'], re.I):
+            return 'clinic'     # a clinic by its own name, mapped as a hospital
     if re.match(r'pejabat kesihatan\b', tags.get('name', ''), re.I):
         return None     # a health department's office, which treats nobody
     for (key, value), cls in POIS.items():
@@ -481,12 +487,27 @@ def split_land(ring, box):
             for half in clip_half(ring, axis, limit, below) for piece in split_land(half, side)]
 
 
-def add_sea(national, coast, box, sea_reach):
-    """The sea as one sheet under everything, and the land laid over it. Nothing when no coast crosses the box."""
-    west, south, east, north = sheet_box = tuple(edge + (reach if i > 1 else -reach) for i, (edge, reach) in enumerate(zip(box, sea_reach)))
-    rings = land_rings(join_coast(coast), sheet_box)
-    if rings is None:
-        return 0
+def drop_sea_areas(cut, land):
+    """Take out parks and military areas that are mostly sea: drawn as solid ground, they look like islands."""
+    ground, dropped = Outline([[ring] for ring in land]), 0
+    with contextlib.closing(sqlite3.connect(cut)) as db:
+        for table, which in (('gis_osm_protected_areas_a_free', ''), ('gis_osm_landuse_a_free', "WHERE fclass='military'")):
+            for rowid, geom in db.execute(f'SELECT rowid,geom FROM {table} {which}').fetchall():
+                rings = [list(zip(part[0::2], part[1::2])) for part in gpkg_parts(geom)]
+                shape = Outline([rings])
+                west, south, east, north = bounds([p for ring in rings for p in ring])
+                grid = [(west + (east - west) * (i + .5) / 40, south + (north - south) * (j + .5) / 40) for i in range(40) for j in range(40)]
+                held = [ground.holds(*point) for point in grid if shape.holds(*point)]
+                if held and sum(held) < len(held) / 2:
+                    db.execute(f'DELETE FROM {table} WHERE rowid=?', (rowid,))
+                    dropped += 1
+        db.commit()
+    return dropped
+
+
+def add_sea(national, rings, sheet_box):
+    """The sea as one sheet under everything, and the land laid over it."""
+    west, south, east, north = sheet_box
     db = sqlite3.connect(national)
     try:
         next_id = db.execute('SELECT coalesce(max(id),0) FROM feat').fetchone()[0]
@@ -542,6 +563,8 @@ def cut_map(osmium, pbf, cut, box):
                     add('gis_osm_pois_free', point_blob(lon, lat), poi_class(tags), tags)
                 if tags.get('natural') == 'spring':
                     add('gis_osm_natural_free', point_blob(lon, lat), 'spring', tags)
+                if tags.get('natural') == 'peak':       # for the place finder; the map does not draw it
+                    add('gis_osm_natural_free', point_blob(lon, lat), 'peak', tags)
             elif obj.is_way():
                 points = [(n.lon, n.lat) for n in obj.nodes if n.location.valid()]
                 if len(points) > 1 and obj.tags.get('natural') == 'coastline':
@@ -577,12 +600,12 @@ def cut_map(osmium, pbf, cut, box):
     return kept, coast
 
 
-def build_map(region, cut, geo, box, data_as_of, coast):
+def build_map(region, cut, geo, box, data_as_of, land, sheet_box):
     """The map through the existing tools/build_map.py, with meta set to what this build holds."""
     national = geo / 'national.sqlite'
     subprocess.run([sys.executable, str(ROOT / 'tools' / 'build_map.py'), str(cut), str(national)],
                    check=True, stdout=subprocess.DEVNULL)
-    land = add_sea(national, coast, box, AREAS[region]['reach'])
+    land_pieces = add_sea(national, land, sheet_box) if land else 0     # no coast crosses the box: no sea to draw
     meta = {'source': 'OpenStreetMap contributors, via Geofabrik malaysia-singapore-brunei (ODbL 1.0), cut to the region box',
             'data_as_of': data_as_of, 'bounds': ','.join(f'{v:.6f}' for v in box), 'region': region,
             'help_points': 'all classes: OpenStreetMap (ODbL 1.0)'}
@@ -603,7 +626,7 @@ def build_map(region, cut, geo, box, data_as_of, coast):
         empty.commit()
     finally:
         empty.close()
-    return {'roads': roads, 'buildings': buildings, 'land_pieces': land, 'pois': pois}
+    return {'roads': roads, 'buildings': buildings, 'land_pieces': land_pieces, 'pois': pois}
 
 
 def build_places(cut, geo, box, outlines, state):
@@ -633,10 +656,10 @@ def build_places(cut, geo, box, outlines, state):
                 lon, lat = middle(geom)
                 rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 1))
             add('places', rows)
-            add('district', [('Sri Aman', 'district', *row[2:]) for row in rows if row[0] == TOWN and row[1] in ('city', 'town')])
+            add('aliases', [(*ALIASES[row[0]], *row[2:]) for row in rows if row[0] in ALIASES and row[1] in ('city', 'town')])
             rows = []
-            for table in ('gis_osm_pois_free', 'gis_osm_pois_a_free'):
-                for geom, cls, name in source.execute(f"SELECT geom,fclass,name FROM {table} WHERE name<>''"):
+            for table in ('gis_osm_pois_free', 'gis_osm_pois_a_free', "gis_osm_natural_free WHERE fclass='peak' AND"):
+                for geom, cls, name in source.execute(f"SELECT geom,fclass,name FROM {table} {'' if 'WHERE' in table else 'WHERE'} name<>''"):
                     lon, lat = middle(geom)
                     rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 4))
             add('points', rows)
@@ -694,8 +717,11 @@ def build(region, pbf):
     log('cutting the map')
     cut = base / 'work' / 'cut.gpkg'
     kept, coast = cut_map(osmium, pbf, cut, box)
+    sheet_box = tuple(edge + (reach if i > 1 else -reach) for i, (edge, reach) in enumerate(zip(box, area['reach'])))
+    land = land_rings(join_coast(coast), sheet_box)
+    dropped = drop_sea_areas(cut, land) if land else 0
     log('drawing tables (tools/build_map.py)')
-    counts = {'cut': kept, **build_map(region, cut, geo, box, data_as_of, coast)}
+    counts = {'cut': kept, 'sea_areas_left_out': dropped, **build_map(region, cut, geo, box, data_as_of, land, sheet_box)}
     log('place finder')
     counts['places'] = build_places(cut, geo, box, outlines, area['state'])
     files = {f.relative_to(staging).as_posix(): f.stat().st_size for f in sorted(geo.glob('*.sqlite'))}
