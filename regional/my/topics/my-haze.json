@@ -3,7 +3,7 @@
  "mode": "now",
  "title": "Haze and smoke",
  "short": "Cleaner air at home, masks, who is at risk",
- "intro": "Helps when smoke from forest, peat or land fires makes the air bad. The sources are US advice about wildfire smoke.",
+ "intro": "Helps when smoke from forest, peat or land fires makes the air bad. Malaysian Ministry of Health advice comes first, with US advice on wildfire smoke for more detail.",
  "keywords": [
   "haze",
   "smoke",
@@ -26,6 +26,17 @@
    "hint": "Haze, high air pollution reading",
    "read": [
     {
+     "doc": "my-moh-haze",
+     "page": 1,
+     "label": "Ministry of Health: actions to take during the haze",
+     "note": "Malaysian leaflet in English (older, 2008 print code): staying in, masks, clean indoor air, car air, water and washing, and the illnesses haze makes worse."
+    },
+    {
+     "doc": "my-moh-haze-index",
+     "label": "Ministry of Health: what the air reading means",
+     "note": "Malaysian status table for the Air Pollutant Index (IPU), from good to hazardous, with current haze advice. In Malay."
+    },
+    {
      "doc": "my-smoke-now",
      "page": 1,
      "label": "EPA: keeping smoke out of the house",
@@ -45,6 +56,12 @@
    "hint": "Work, school, driving, masks",
    "read": [
     {
+     "doc": "my-moh-haze",
+     "page": 1,
+     "label": "Ministry of Health: actions to take during the haze",
+     "note": "Malaysian leaflet in English (older, 2008 print code): staying in, masks, clean indoor air, car air, water and washing, and the illnesses haze makes worse."
+    },
+    {
      "doc": "my-smoke-now",
      "page": 2,
      "label": "EPA: masks, driving and outdoor activity",
@@ -57,6 +74,12 @@
    "label": "Someone has asthma, a heart or lung condition, or feels ill",
    "hint": "Cough, wheeze, short of breath",
    "read": [
+    {
+     "doc": "my-moh-haze",
+     "page": 1,
+     "label": "Ministry of Health: actions to take during the haze",
+     "note": "Malaysian leaflet in English (older, 2008 print code): staying in, masks, clean indoor air, car air, water and washing, and the illnesses haze makes worse."
+    },
     {
      "doc": "my-smoke-now",
      "page": 1,
@@ -73,6 +96,15 @@
   }
  ],
  "limits": [
+  {
+   "text": "Seek medical attention immediately if haze affects your health.",
+   "doc": "my-moh-haze",
+   "page": 1
+  },
+  {
+   "text": "On the Malaysian index, 101 to 200 is unhealthy, 201 to 300 very unhealthy, and above 300 hazardous.",
+   "doc": "my-moh-haze-index"
+  },
   {
    "text": "Do not rely on dust masks or bandanas for protection from smoke.",
    "doc": "my-smoke-now",

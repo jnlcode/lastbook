@@ -18,6 +18,8 @@
   "nettle",
   "castor",
   "jatropha",
+  "rengas",
+  "malaria",
   "signal",
   "rescue",
   "hutan",
@@ -100,10 +102,27 @@
      "note": "1943 drawing of a climbing vine with hairy pods, and why its hairs are dangerous in the eyes. The description starts two pages earlier."
     },
     {
+     "doc": "my-rengas",
+     "label": "Rengas: a tree with blistering sap",
+     "note": "Malaysia Biodiversity Centre article on one rengas species, its dark resinous sap, and why not to shelter under it in rain."
+    },
+    {
      "doc": "5b0efa0b70cb98",
      "page": 42,
      "label": "Common myths about poisonous plants",
      "note": "Army survival manual (2018) page on why plant toxicity varies and why look-alikes such as poison hemlock and wild carrot fool people."
+    }
+   ]
+  },
+  {
+   "id": "malaria",
+   "label": "I am worried about malaria",
+   "hint": "Camping, hunting or trekking in forest",
+   "read": [
+    {
+     "doc": "my-moh-malaria",
+     "label": "Ministry of Health: activities with malaria risk",
+     "note": "Malaysian infographic in Malay (2022) naming forest work, hunting, fishing, camping and jungle trekking. It lists risks, not treatment."
     }
    ]
   },
@@ -171,6 +190,10 @@
    "text": "Cowhage hairs in the eyes cause intense inflammation and may be really dangerous.",
    "doc": "my-plants-to-avoid",
    "page": 6
+  },
+  {
+   "text": "Do not shelter under a rengas tree in rain: its resin can drip down and cause blisters.",
+   "doc": "my-rengas"
   },
   {
    "text": "Many poisonous plants look like edible ones; boiling removes many poisons but not all.",

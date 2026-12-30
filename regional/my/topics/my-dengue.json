@@ -20,6 +20,12 @@
    "hint": "Belly pain, repeated vomiting, bleeding, very tired or restless",
    "read": [
     {
+     "doc": "my-moh-dengue",
+     "page": 1,
+     "label": "Ministry of Health: dengue care at home",
+     "note": "Malaysian leaflet in Malay (2024): rest, checking temperature, paracetamol as a doctor advises, fluids, and the signs that mean going to a health facility."
+    },
+    {
      "doc": "my-dengue-care",
      "label": "CDC: caring for someone with dengue",
      "note": "Rest, fluids, which fever medicine to use and which to avoid, and the warning signs of severe dengue. CDC, December 2026."
@@ -37,6 +43,12 @@
      "note": "What dengue feels like, how long it usually lasts, and testing. CDC, December 2026."
     },
     {
+     "doc": "my-moh-dengue",
+     "page": 1,
+     "label": "Ministry of Health: dengue care at home",
+     "note": "Malaysian leaflet in Malay (2024): rest, checking temperature, paracetamol as a doctor advises, fluids, and the signs that mean going to a health facility."
+    },
+    {
      "doc": "my-dengue-care",
      "label": "CDC: caring for someone with dengue",
      "note": "Rest, fluids, which fever medicine to use and which to avoid, and the warning signs of severe dengue. CDC, December 2026."
@@ -48,6 +60,12 @@
    "label": "Mosquitoes are breeding near home",
    "hint": "Standing water in pots, tyres or gutters",
    "read": [
+    {
+     "doc": "my-moh-flood",
+     "page": 18,
+     "label": "Ministry of Health: stopping dengue after a flood",
+     "note": "Malaysian flip chart in Malay: finding and destroying breeding places, aerosol spray, and community clean-ups."
+    },
     {
      "doc": "my-mosquito-home",
      "label": "CDC: mosquito control in and around the home",
@@ -62,6 +80,11 @@
   }
  ],
  "limits": [
+  {
+   "text": "Go to the nearest health facility at once for persistent vomiting, belly pain, extreme tiredness, bleeding from the nose, vomiting blood or difficulty breathing.",
+   "doc": "my-moh-dengue",
+   "page": 1
+  },
   {
    "text": "Go to a clinic or emergency room immediately for belly pain, vomiting at least 3 times in 24 hours, bleeding from the nose or gums, vomiting blood, blood in the stool, or extreme tiredness or restlessness.",
    "doc": "my-dengue-care"

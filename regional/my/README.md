@@ -10,15 +10,31 @@ in it.
 | `topics/my-haze.json` | Cleaner air indoors, masks, people at greater risk |
 | `topics/my-flood.json` | Rising water, landslides, clean-up, leptospirosis |
 
-`my-sources.json` lists the eleven new sources they cite, with address, licence, checksum and what is still missing. It is
+`my-sources.json` lists the nineteen new sources they cite, with address, licence, checksum and what is still missing. It is
 written as a library manifest. Every other citation is a page that a shipped guide already uses.
+
+## Malaysian sources first
+
+Malaysian sources come first in each list, and US ones follow. Most Malaysian ones are "all rights reserved", so their
+files are not in this repository and must not go in a library until the owner agrees in writing. Until then the app hides
+those readings and shows the US ones. The warnings drawn from them stay, in our own words, without a link.
+
+Where the two differ:
+
+- **Dengue.** The Ministry of Health adds difficulty breathing to the warning signs. Both lists are kept.
+- **Leptospirosis.** The ministry's poster gives 5 to 14 days before symptoms. A 2026 Negeri Sembilan health department
+  statement and the CDC give 2 to 30 days. The guide uses the longer range, so nobody is told too early that they are safe.
+- **Haze.** The guide adds the Malaysian index bands. The ministry's English leaflet says N95 or P100; its older Malay
+  version says a 3-ply mask. The guide follows N95.
+- **Flood food safety.** Page 22 of the ministry's flip chart says to trust looking, smelling and tasting. The FDA sheet
+  says appearance and smell cannot be relied on. That page is not cited. Ask the reviewer.
 
 ## Before these can be used
 
-- **Save the web pages.** The seven web pages (six CDC, one US Forest Service) were read online as text, not saved. Save each from a browser, then check
-  every note and limit against the saved copy.
-- **Get the Think City toolkit.** No file was obtained, so its page numbers are the printed ones, given in the notes. Ask
-  Think City for the file and whether it may be redistributed. It is the only source here limited to non-commercial use.
+- **Ask the owners.** Ministry of Health, Department of Irrigation and Drainage Sarawak, Malaysia Biodiversity Centre and
+  Think City. Think City encourages educational sharing with credit, but no file was obtained.
+- **Save the web pages.** Nine pages were read online as text, not saved: six CDC, one US Forest Service, one Sarawak
+  and one Malaysia Biodiversity Centre. Save each from a browser, then check every note and limit against it.
 - **Two reviewers.** A Malaysian first aider or disaster worker for all four guides, and a botanist for the plant items.
 
 ## The 1943 plant manual: use the excerpt only
@@ -33,7 +49,8 @@ with the first lines on Semecarpus, a rengas relative, without its warning.
 ## Left out on purpose
 
 - **Edible wild plants.** None are named until a botanist has checked them.
-- **Rengas, leeches and malaria.** No source good enough to cite was found yet.
+- **Leeches and malaria treatment.** No source good enough to cite was found yet.
+- **The ministry's 2017 snakebite guideline.** It exists but could not be opened, so the snakebite pages are the IFRC's.
 - **Tropical seeds.** The shipped `grow` guide covers saving seed in general; nothing found yet covers local crops.
 
 ## Trying them out
