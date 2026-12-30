@@ -1,0 +1,188 @@
+{
+ "id": "my-flood",
+ "mode": "now",
+ "title": "Monsoon and flash floods",
+ "short": "Warnings, leaving, and staying well after",
+ "intro": "Helps with rising water, leaving for an evacuation centre, and avoiding illness and injury afterwards. Malaysian sources come first, with US ones for more detail.",
+ "keywords": [
+  "flood",
+  "flash flood",
+  "monsoon",
+  "evacuate",
+  "evacuation centre",
+  "PPS",
+  "river level",
+  "landslide",
+  "leptospirosis",
+  "rat urine",
+  "banjir",
+  "tanah runtuh",
+  "kencing tikus",
+  "pusat pemindahan"
+ ],
+ "choices": [
+  {
+   "id": "rising",
+   "label": "Water is rising",
+   "hint": "Heavy rain, river high, told to leave",
+   "read": [
+    {
+     "doc": "my-swk-flood",
+     "label": "Sarawak: flood preparedness guidelines",
+     "note": "Department of Irrigation and Drainage Sarawak (2026), in English: warning signs, utilities, leaving early, flooded roads, and going home."
+    },
+    {
+     "doc": "my-moh-flood",
+     "page": 2,
+     "label": "Ministry of Health: pregnant, ill or bedridden people",
+     "note": "Malaysian flip chart in Malay: what to bring when evacuating, and who to tell, for pregnancy, chronic illness, dialysis and bedridden relatives."
+    },
+    {
+     "doc": "d0fbb2e051cd46",
+     "page": 13,
+     "label": "FEMA: how to stay safe when a flood threatens",
+     "note": "Evacuate when told, don't walk or drive through floodwater, avoid closed attics, and electrical and generator hazards after."
+    },
+    {
+     "doc": "cecc1671ae4d02",
+     "page": 12,
+     "label": "Turn Around, Don't Drown and flood steps",
+     "note": "Are You Ready: how little moving water can sweep you or a car away, going to higher levels, and after-flood electrocution risks."
+    },
+    {
+     "doc": "my-flood-toolkit",
+     "label": "Think City: before and during a flood",
+     "note": "Malaysian toolkit (2025), printed pages 27 and 28: warnings, the nearest evacuation centre (PPS) and route, and switching off utilities before leaving."
+    }
+   ]
+  },
+  {
+   "id": "slope",
+   "label": "The slope may give way",
+   "hint": "Cracks, leaning trees, muddy water, rumbling",
+   "read": [
+    {
+     "doc": "d0fbb2e051cd46",
+     "page": 17,
+     "label": "FEMA: how to stay safe when a landslide threatens",
+     "note": "FEMA 2024 sheet: signs like cracks or bulges in the ground and leaning poles, trees, walls or fences, and evacuating in advance, especially if a landslide could occur at night."
+    }
+   ]
+  },
+  {
+   "id": "after",
+   "label": "The water has gone down",
+   "hint": "Cleaning up, food, mud, damaged home",
+   "read": [
+    {
+     "doc": "my-moh-flood",
+     "page": 8,
+     "label": "Ministry of Health: after the flood",
+     "note": "Malaysian flip chart in Malay: protective gear, electricity off while cleaning, fridge food, pests, snakes and centipedes, and when to get treatment."
+    },
+    {
+     "doc": "my-moh-lepto",
+     "page": 1,
+     "label": "Ministry of Health: leptospirosis (kencing tikus)",
+     "note": "Malaysian poster in Malay: how it spreads, symptoms, protecting yourself while cleaning, and getting treatment soon after flood contact."
+    },
+    {
+     "doc": "1f738924576334",
+     "page": 9,
+     "label": "After a flood: stay safe and stay healthy",
+     "note": "FEMA hurricane guide (2020): floodwater can contain sewage and chemicals, protective gear, and cleaning and disinfecting everything that got wet."
+    },
+    {
+     "doc": "my-lepto-prevent",
+     "label": "CDC: avoiding leptospirosis after a flood",
+     "note": "Safe water, covering cuts, protective clothing and shoes, keeping rodents away, and symptoms to watch for. CDC, February 2026."
+    },
+    {
+     "doc": "e4bfed4b6afd6d",
+     "page": 2,
+     "label": "What to discard and how to save sealed cans after a flood",
+     "note": "FDA fact sheet (2007): which containers cannot be saved, cleaning and sanitizing undamaged cans and pouches, and sanitizing dishes."
+    }
+   ]
+  },
+  {
+   "id": "fever",
+   "label": "It might be leptospirosis",
+   "hint": "Fever, aches, red eyes or yellow skin, up to a month later",
+   "read": [
+    {
+     "doc": "my-moh-lepto",
+     "page": 1,
+     "label": "Ministry of Health: leptospirosis (kencing tikus)",
+     "note": "Malaysian poster in Malay: how it spreads, symptoms, protecting yourself while cleaning, and getting treatment soon after flood contact."
+    },
+    {
+     "doc": "my-lepto-about",
+     "label": "CDC: about leptospirosis",
+     "note": "Symptoms, the two phases of illness, and treatment. Many symptoms look like other diseases. CDC, February 2026."
+    },
+    {
+     "doc": "my-lepto-prevent",
+     "label": "CDC: avoiding leptospirosis after a flood",
+     "note": "Safe water, covering cuts, protective clothing and shoes, keeping rodents away, and symptoms to watch for. CDC, February 2026."
+    }
+   ]
+  }
+ ],
+ "limits": [
+  {
+   "text": "Do not walk, swim or drive through floodwater; just a foot of moving water can sweep a vehicle away. Do not climb into a closed attic.",
+   "doc": "d0fbb2e051cd46",
+   "page": 13
+  },
+  {
+   "text": "Make sure the electricity supply is off during clean-up, and throw out food that was in the refrigerator.",
+   "doc": "my-moh-flood",
+   "page": 8
+  },
+  {
+   "text": "Floodwaters may carry oil, gasoline, chemicals, bacteria and raw sewage, and can hide downed power lines.",
+   "doc": "9681a68ebd07f5",
+   "page": 59
+  },
+  {
+   "text": "Symptoms of leptospirosis generally start 2 to 30 days after contact with the bacteria. See a healthcare provider right away if you think you may have it.",
+   "doc": "my-lepto-about"
+  },
+  {
+   "text": "Do not eat any food that may have touched flood water unless it is in a waterproof container that can be cleaned.",
+   "doc": "e4bfed4b6afd6d",
+   "page": 2
+  },
+  {
+   "text": "After a landslide, stay away from the slide area; there may be danger of additional slides.",
+   "doc": "9681a68ebd07f5",
+   "page": 68
+  }
+ ],
+ "prepare": [
+  {
+   "doc": "my-flood-toolkit",
+   "label": "Think City: where to get flood warnings",
+   "note": "Malaysian toolkit (2025), printed pages 23 to 25: Public InfoBanjir river levels, myCuaca weather warnings, and Penang Alert."
+  }
+ ],
+ "learn": [
+  {
+   "doc": "my-flood-toolkit",
+   "label": "Community Flood Preparedness Training Toolkit",
+   "note": "Think City (2025). Community training material on flood risk and preparation in Malaysia."
+  },
+  {
+   "doc": "my-lepto-about",
+   "label": "CDC: about leptospirosis",
+   "note": "Symptoms, the two phases of illness, and treatment. Many symptoms look like other diseases. CDC, February 2026."
+  }
+ ],
+ "related": [
+  "disaster",
+  "water",
+  "sanitation",
+  "my-dengue"
+ ]
+}
