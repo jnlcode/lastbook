@@ -17,6 +17,7 @@ staging passes check. What this build holds and lacks: docs/MAP-MY-13-SRI-AMAN.m
 The build step needs pyosmium (pip install osmium) on the build machine; check, demo and the app do not.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -30,6 +31,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.build_map import gpkg_parts  # noqa: E402
+
 REGION = 'MY-13-SRI-AMAN'
 DISTRICT = 'Sri Aman'
 BASE = ROOT / 'derived' / 'regions' / REGION
@@ -37,6 +42,10 @@ DATA = BASE / 'data'
 SOURCE_PAGE = 'https://download.geofabrik.de/asia/malaysia-singapore-brunei.html'
 MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little past the district line
 MALAYSIA_WEST_BORNEO = (109.0, 0.5, 113.0, 3.0)     # where the district must lie; a namesake elsewhere is refused
+# Pantu and Lingga were part of Sri Aman until December 2021 and are now districts of their own. Simanggang still
+# serves both, so the box is widened to hold the two towns (their points in OpenStreetMap, lon and lat).
+NEIGHBOUR_TOWNS = {'Pantu': (111.1178, 1.1401), 'Lingga': (111.1701, 1.3519)}
+TOWN = 'Simanggang'     # OpenStreetMap's name for the district town, which people also call Sri Aman
 DISTRICT_KM2 = (1000, 1350)     # 1,163 km2 in the OpenStreetMap outline of 29 December 2026
 
 # The columns tools/build_map.py reads beyond (geom, fclass, name), as in Geofabrik's free GeoPackages.
@@ -209,22 +218,25 @@ def polygons_of(area):
     return out
 
 
-def find_district(osmium, pbf):
-    """The admin_level 6 outline named Sri Aman. The division around it has the same name and level 5."""
-    found = []
-    level = osmium.filter.TagFilter(('admin_level', '6'))
-    for obj in osmium.FileProcessor(str(pbf)).with_areas(level).with_filter(level):
+def find_outlines(osmium, pbf):
+    """(relation id, polygons) of the admin_level 6 outline named Sri Aman, and the polygons of Sarawak (level 4).
+    The division around the district has the same name and level 5."""
+    districts, states = [], []
+    levels = osmium.filter.TagFilter(('admin_level', '4'), ('admin_level', '6'))
+    for obj in osmium.FileProcessor(str(pbf)).with_areas(levels).with_filter(levels):
         if not obj.is_area() or obj.tags.get('boundary') != 'administrative':
             continue
         names = {obj.tags.get(k, '').strip().lower() for k in ('name', 'name:en', 'name:ms')}
-        if not any(re.fullmatch(r'(daerah )?sri aman( district)?', n) for n in names):
-            continue
-        polygons = polygons_of(obj)
-        if polygons and overlaps(bounds([p for rings in polygons for p in rings[0]]), MALAYSIA_WEST_BORNEO):
-            found.append((obj.orig_id(), polygons))
-    if len(found) != 1:
-        raise SystemExit(f'expected one district outline named {DISTRICT}, found {len(found)}: {[f[0] for f in found]}')
-    return found[0]
+        if obj.tags['admin_level'] == '4':
+            if 'sarawak' in names:
+                states.append(polygons_of(obj))
+        elif any(re.fullmatch(r'(daerah )?sri aman( district)?', n) for n in names):
+            polygons = polygons_of(obj)
+            if polygons and overlaps(bounds([p for rings in polygons for p in rings[0]]), MALAYSIA_WEST_BORNEO):
+                districts.append((obj.orig_id(), polygons))
+    if len(districts) != 1 or len(states) != 1:
+        raise SystemExit(f'expected one outline each for {DISTRICT} district and Sarawak, found {len(districts)} and {len(states)}')
+    return *districts[0], states[0]
 
 
 def cut_map(osmium, pbf, cut, box):
@@ -336,11 +348,12 @@ def road_points(blob):
     return points
 
 
-def build_places(geo, district):
-    """The place finder: the district, villages and other named places, named points, and roads by name or number.
-    There is no open house-number data here, so a road is one entry at a point on the road."""
+def build_places(cut, geo, box, sarawak):
+    """The place finder: the district, villages and other named places, named points, and roads by name and by number.
+    There is no open house-number data here, so a road is one entry at a point on the road. The detail line stays
+    short on purpose: a word in it matches every search for that word."""
     def where(lon, lat):
-        return f'{DISTRICT} district, Sarawak' if in_area(lon, lat, district) else f'near {DISTRICT} district'
+        return 'Sarawak' if in_area(lon, lat, sarawak) else 'outside Sarawak'
     db = sqlite3.connect(geo / 'places.sqlite')
     national = sqlite3.connect(f"file:{geo / 'national.sqlite'}?mode=ro", uri=True)
     counts = {}
@@ -357,16 +370,27 @@ def build_places(geo, district):
             (lon, lat), = road_points(geom)
             rows.append((name, cls.replace('_', ' '), lon, lat, 1))
         add('places', rows)
+        # "Sri Aman" lands on the town, where the hospital and offices are, not on the middle of the district
+        add('district', [(DISTRICT, 'district', lon, lat, 1) for name, kind, lon, lat, _ in rows
+                         if name == TOWN and kind in ('city', 'town')])
         add('points', [(name, cls.replace('_', ' '), lon, lat, 4) for cls, name, lon, lat in
                        national.execute("SELECT cls,name,lon,lat FROM poi WHERE name IS NOT NULL AND name<>''")])
+        # From the cut and not the map, which keeps a road's number only where it has no name
         roads = {}
-        for name, geom in national.execute("SELECT name,geom FROM feat WHERE layer='road' AND name IS NOT NULL AND name<>''"):
-            roads.setdefault(name, []).extend(road_points(geom))
-        rows = []
-        for name, points in sorted(roads.items()):
-            inside = sorted(p for p in points if in_area(*p, district)) or sorted(points)
-            rows.append((name, 'road', *inside[len(inside) // 2], 3))
-        add('roads', rows)
+        with contextlib.closing(sqlite3.connect(f'file:{cut}?mode=ro', uri=True)) as source:
+            for geom, name, ref in source.execute('SELECT geom,name,ref FROM gis_osm_roads_free'):
+                labels = {(name, 'road')} | {(number.strip(), 'road number') for number in (ref or '').split(';')}
+                for label in labels:
+                    if label[0]:
+                        flat, = gpkg_parts(geom)
+                        roads.setdefault(label, []).extend(zip(flat[0::2], flat[1::2]))
+        for group, kind in (('roads', 'road'), ('road_numbers', 'road number')):
+            rows = []
+            for (label, k), points in sorted(roads.items()):
+                if k == kind:
+                    inside = sorted(p for p in points if overlaps(p * 2, box)) or sorted(points)
+                    rows.append((label, kind, *inside[len(inside) // 2], 3))
+            add(group, rows)
         db.execute("INSERT INTO place_fts(place_fts) VALUES ('rebuild')")
         db.commit()
         db.execute('VACUUM')
@@ -396,16 +420,17 @@ def build(pbf):
     geo.mkdir(parents=True)
     with osmium.io.Reader(str(pbf)) as reader:
         data_as_of = reader.header().get('osmosis_replication_timestamp', '')
-    log('district outline')
-    relation, district = find_district(osmium, pbf)
+    log('outlines')
+    relation, district, sarawak = find_outlines(osmium, pbf)
     outline = bounds([p for rings in district for p in rings[0]])
-    box = (outline[0] - MARGIN, outline[1] - MARGIN, outline[2] + MARGIN, outline[3] + MARGIN)
+    outline_and_towns = bounds([outline[:2], outline[2:], *NEIGHBOUR_TOWNS.values()])
+    box = tuple(edge + (MARGIN if i > 1 else -MARGIN) for i, edge in enumerate(outline_and_towns))
     log(f'{DISTRICT}: {area_km2(district):,.0f} km2, box', [round(v, 4) for v in box])
     log('cutting the map')
     cut = BASE / 'work' / 'cut.gpkg'
     kept = cut_map(osmium, pbf, cut, box)
     log('drawing tables (tools/build_map.py)')
-    counts = {'cut': kept, **build_map(cut, geo, box, data_as_of), 'places': build_places(geo, district)}
+    counts = {'cut': kept, **build_map(cut, geo, box, data_as_of), 'places': build_places(cut, geo, box, sarawak)}
     files = {f.relative_to(staging).as_posix(): f.stat().st_size for f in sorted(geo.glob('*.sqlite'))}
     (staging / 'map-set.json').write_text(json.dumps({'name': REGION, 'files': files, 'bytes': sum(files.values()),
                                                       'seconds': round(time.time() - started)}, indent=1), encoding='utf-8')
@@ -475,8 +500,12 @@ def check(root=None):
     expect(outside == 0, f'every help point is inside the box ({outside} outside)')
     national.close()
     places = sqlite3.connect(f"file:{root / 'derived/geo/places.sqlite'}?mode=ro", uri=True)
-    hits = places.execute('SELECT count(*) FROM place_fts WHERE place_fts MATCH ?', ('name : "sri aman" OR name : simanggang',)).fetchone()[0]
-    expect(hits > 0, f'the place finder knows the district town ({hits} entries)')
+    for name in (DISTRICT, TOWN, *NEIGHBOUR_TOWNS):
+        n = places.execute('SELECT count(*) FROM place_fts f JOIN place p ON p.id=f.rowid WHERE place_fts MATCH ? AND p.name=?',
+                           (f'"{name}"', name)).fetchone()[0]
+        expect(n > 0, f'the place finder knows {name}')
+    numbers = places.execute("SELECT count(*) FROM place WHERE kind='road number'").fetchone()[0]
+    expect(numbers > 0, f'roads can be found by number: {numbers}')
     places.close()
     return failures
 

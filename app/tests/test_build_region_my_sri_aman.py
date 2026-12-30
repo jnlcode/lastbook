@@ -86,12 +86,14 @@ def osm_xml():
     outline = way(box(111.3, 1.0, 0.3))
     relations.append((7, outline, {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '6', 'name': 'Sri Aman'}))
     relations.append((8, way(box(111.0, 0.8, 0.9)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '5', 'name': 'Sri Aman'}))
-    way([(111.35, 1.1), (111.5, 1.2), (111.9, 1.2)], highway='trunk', name='Jalan Contoh', ref='AH150')
+    relations.append((9, way(box(111.0, 0.98, 1.0)), {'type': 'boundary', 'boundary': 'administrative', 'admin_level': '4', 'name': 'Sarawak'}))
+    way([(111.35, 1.1), (111.5, 1.2), (111.9, 1.2)], highway='trunk', name='Jalan Contoh', ref='A1;AH150')
     way([(111.4, 1.0), (111.4, 1.4)], waterway='river', name='Batang Lupar')
     way([(113.0, 3.0), (113.1, 3.0)], highway='residential', name='Jalan Jauh')
     way(box(111.45, 1.15, 0.0002), building='yes', amenity='clinic', name='Klinik Contoh')
     node(111.46, 1.24, place='town', name='Simanggang', population='30000')
     node(111.62, 1.1, place='village', name='Kampung Tepi')
+    node(111.4, 0.96, place='village', name='Kampung Seberang')
     node(114.0, 4.0, place='village', name='Kampung Jauh')
 
     def tag_xml(tags):
@@ -124,15 +126,22 @@ class BuildTests(unittest.TestCase):
             geo = base / 'data' / 'derived' / 'geo'
             with contextlib.closing(sqlite3.connect(geo / 'national.sqlite')) as db:
                 self.assertEqual(db.execute("SELECT layer,cls,name FROM feat ORDER BY layer,name").fetchall(), [
-                    ('bldg', 'building', None), ('place', 'village', 'Kampung Tepi'), ('place', 'town', 'Simanggang'),
+                    ('bldg', 'building', None), ('place', 'village', 'Kampung Seberang'), ('place', 'village', 'Kampung Tepi'),
+                    ('place', 'town', 'Simanggang'),
                     ('road', 'trunk', 'Jalan Contoh'), ('waterway', 'river', 'Batang Lupar')])
                 self.assertEqual(db.execute('SELECT cls,name FROM poi').fetchall(), [('clinic', 'Klinik Contoh')])
             with contextlib.closing(sqlite3.connect(geo / 'places.sqlite')) as db:
                 self.assertEqual(db.execute('SELECT name,kind,detail FROM place ORDER BY name').fetchall(), [
-                    ('Jalan Contoh', 'road', 'Sri Aman district, Sarawak'),
-                    ('Kampung Tepi', 'village', 'near Sri Aman district'),
-                    ('Klinik Contoh', 'clinic', 'Sri Aman district, Sarawak'),
-                    ('Simanggang', 'town', 'Sri Aman district, Sarawak')])
+                    ('A1', 'road number', 'Sarawak'),
+                    ('AH150', 'road number', 'Sarawak'),
+                    ('Jalan Contoh', 'road', 'Sarawak'),
+                    ('Kampung Seberang', 'village', 'outside Sarawak'),
+                    ('Kampung Tepi', 'village', 'Sarawak'),
+                    ('Klinik Contoh', 'clinic', 'Sarawak'),
+                    ('Simanggang', 'town', 'Sarawak'),
+                    ('Sri Aman', 'district', 'Sarawak')])
+                self.assertEqual(*[row[0] for row in db.execute(
+                    "SELECT lat||','||lon FROM place WHERE name IN ('Sri Aman','Simanggang')")])
 
 
 if __name__ == '__main__':
