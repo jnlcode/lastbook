@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Offline maps for Malaysia, cut from OpenStreetMap: Sabah with Labuan (MY-12), Sarawak (MY-13), and the Sri Aman trial (MY-13-SRI-AMAN).
+"""Offline maps for Malaysia, cut from OpenStreetMap: the peninsula as one map (MY-PENINSULA)
+or by state (MY-01 to MY-11), Sabah with Labuan (MY-12), Sarawak (MY-13), and the Sri Aman trial (MY-13-SRI-AMAN).
 
   python3 tools/build_region_my.py build MY-13 malaysia-singapore-brunei-latest.osm.pbf
   python3 tools/build_region_my.py check MY-13    # validates data/; exits non-zero on any failure
@@ -12,7 +13,7 @@ network and only reads that file. It writes the rows in the region's box into th
 GeoPackages, so tools/build_map.py draws the map unchanged, then adds the sea from the coastline.
 
 Everything goes under derived/regions/<region>/. A build stages into data.new/ and replaces data/ only once the
-staging passes check. What the builds hold and lack: docs/MAP-MY-12.md, docs/MAP-MY-13.md and
+staging passes check. What the builds hold and lack: docs/MAP-MY-PENINSULA.md, docs/MAP-MY-12.md, docs/MAP-MY-13.md and
 docs/MAP-MY-13-SRI-AMAN.md.
 
 The build step needs pyosmium (pip install osmium) on the build machine; check, demo and the app do not.
@@ -71,6 +72,39 @@ AREAS = {
         'pois': {'hospital': 1, 'clinic': 3, 'pharmacy': 4, 'fire_station': 1, 'police': 2, 'school': 10},
         'names': ('Sri Aman', TOWN, 'Pantu', 'Lingga')},
 }
+
+
+def peninsular(state, box, reach, *names):
+    """One state of the peninsula, in the box docs/REGIONS-MY.md proposes. The floors suit the smallest, Perlis."""
+    return {'state': state, 'box': box, 'reach': reach, 'names': names,
+            'features': {'road': 2000, 'bldg': 1000, 'place': 50, 'waterway': 5, 'ocean': 1, 'island': 1},
+            'pois': {'hospital': 1, 'clinic': 3, 'pharmacy': 3, 'fire_station': 1, 'police': 3, 'school': 20}}
+
+
+ALL_ROUND, NOT_NORTH, NOT_SOUTH = (0.5, 0.5, 0.5, 0.5), (0.5, 0.5, 0.5, 0), (0.5, 0, 0.5, 0.5)
+AREAS.update({
+    'MY-PENINSULA': {
+        'state': 'Peninsular Malaysia', 'box': (99.49, 1.11, 104.71, 6.88), 'reach': (0, 0, 0, 0),
+        'features': {'road': 200000, 'bldg': 200000, 'place': 5000, 'waterway': 1000, 'ocean': 1, 'island': 200},
+        'pois': {'hospital': 100, 'clinic': 500, 'pharmacy': 300, 'fire_station': 80, 'police': 200, 'school': 1500},
+        'names': ('Kuala Lumpur', 'Putrajaya', 'Shah Alam', 'George Town', 'Ipoh', 'Alor Setar', 'Kangar', 'Kota Bharu',
+                  'Kuala Terengganu', 'Kuantan', 'Seremban', 'Johor Bahru', 'Muar', 'Gua Musang')},
+    'MY-01': peninsular('Johor', (102.32, 1.11, 104.71, 3.09), NOT_SOUTH, 'Johor Bahru', 'Muar', 'Kluang'),
+    'MY-02': peninsular('Kedah', (99.49, 4.93, 101.29, 6.70), NOT_NORTH, 'Alor Setar', 'Kulim'),
+    'MY-03': peninsular('Kelantan', (101.18, 4.39, 102.82, 6.40), NOT_NORTH, 'Kota Bharu', 'Gua Musang'),
+    'MY-04': peninsular('Melaka', (101.82, 1.89, 102.75, 2.65), ALL_ROUND, 'Alor Gajah', 'Jasin'),
+    'MY-05': peninsular('Negeri Sembilan', (101.56, 2.22, 102.86, 3.43), ALL_ROUND, 'Seremban', 'Port Dickson'),
+    'MY-06': peninsular('Pahang', (101.18, 2.30, 103.79, 4.93), ALL_ROUND, 'Kuantan', 'Temerloh'),
+    'MY-07': peninsular('Pulau Pinang', (100.02, 4.97, 100.71, 5.74), ALL_ROUND, 'George Town'),
+    'MY-08': peninsular('Perak', (99.94, 3.51, 101.91, 6.09), ALL_ROUND, 'Ipoh', 'Taiping'),
+    'MY-09': peninsular('Perlis', (99.97, 6.10, 100.53, 6.88), NOT_NORTH, 'Kangar'),
+    'MY-10': peninsular('Selangor', (100.65, 2.44, 102.12, 4.02), ALL_ROUND, 'Kuala Lumpur', 'Putrajaya', 'Shah Alam'),
+    'MY-11': peninsular('Terengganu', (102.23, 3.74, 103.85, 6.00), ALL_ROUND, 'Kuala Terengganu', 'Dungun'),
+})
+# Level 4 outlines by any name they carry in OpenStreetMap
+STATES = {name: name for name in ('Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Pulau Pinang', 'Perak', 'Perlis',
+                                  'Selangor', 'Terengganu', 'Sabah', 'Sarawak', 'Kuala Lumpur', 'Labuan', 'Putrajaya')}
+STATES.update({'Penang': 'Pulau Pinang', 'Malacca': 'Melaka'})
 PHILIPPINES = {'Turtle Islands', 'Sitangkai', 'Sibutu', 'Mapun'}     # municipalities the extract takes in beside Sabah
 
 # The columns tools/build_map.py reads beyond (geom, fclass, name), as in Geofabrik's free GeoPackages.
@@ -271,8 +305,9 @@ def district_name(name):
 
 def find_outlines(osmium, pbf, area):
     """The region's own outline as (relation id, polygons), and the labelled outlines that say where a place is:
-    [(label, Outline)], the first match wins. The first is None for a region given as a box. The division around Sri Aman has the same name and level 5."""
-    districts, states, brunei = [], [], []
+    [(label, Outline)], the first match wins. The first is None for a region given as
+    a box. The division around Sri Aman has the same name and level 5."""
+    districts, states, countries = [], [], []
     levels = osmium.filter.TagFilter(('admin_level', '2'), ('admin_level', '4'), ('admin_level', '6'))
     for obj in osmium.FileProcessor(str(pbf)).with_areas(levels).with_filter(levels):
         if not obj.is_area() or obj.tags.get('boundary') != 'administrative':
@@ -285,13 +320,14 @@ def find_outlines(osmium, pbf, area):
         found = (obj.orig_id(), names, polygons)
         if level == '6':
             districts.append(found)
-        elif level == '4' and {'Sarawak', 'Sabah', 'Labuan'} & set(names):
-            states.append((next(n for n in ('Sarawak', 'Sabah', 'Labuan') if n in names), *found))
-        elif level == '2' and 'Brunei' in names:
-            brunei.append(found)
-    sarawak = [Outline(state[3]) for state in states if state[0] == 'Sarawak']
-    if len(sarawak) != 1:
-        raise SystemExit(f'expected one outline for Sarawak, found {len(sarawak)}')
+        elif level == '4':
+            state = next((STATES[key] for key in STATES for name in names if re.search(rf'\b{key}$', name)), None)
+            if state:
+                states.append((state, *found))
+        elif level == '2' and {'Brunei', 'Singapore'} & set(names):
+            countries.append(('Brunei' if 'Brunei' in names else 'Singapore', Outline(polygons)))
+    outlines = [(state, Outline(polygons)) for state, _, _, polygons in states]
+    log('states without an outline:', sorted(set(STATES.values()) - {state for state, _ in outlines}) or 'none')
 
     def middle(polygons):       # a point of the largest ring, moved just inside: a district line often is the state line
         ring = max((rings[0] for rings in polygons), key=lambda ring: abs(area_km2([[ring]])))
@@ -303,22 +339,21 @@ def find_outlines(osmium, pbf, area):
                 if inside.holds(*point):
                     here.append(point)
         return here[len(here) // 2] if here else ring[0]
-    abroad = [Outline(b[2]) for b in brunei]
-    in_sarawak, in_sabah = [], []
-    for district in districts:
-        at = middle(district[2])
-        if sarawak[0].holds(*at):
-            in_sarawak.append(district)
-        elif overlaps(at * 2, AREAS['MY-12']['box']) and not PHILIPPINES & set(district[1]) and not any(b.holds(*at) for b in abroad):
-            in_sabah.append(district)
-    where = [(f'{d[1][0]}, Sarawak', Outline(d[2])) for d in in_sarawak] + [('Sarawak', sarawak[0])]
-    where += [('Brunei', b) for b in abroad] + [('Labuan', Outline(d[3])) for d in states if d[0] == 'Labuan']
-    where += [('Labuan' if d[1][0] == 'Labuan' else f'{d[1][0]}, Sabah', Outline(d[2])) for d in in_sabah]
-    where += [('Sabah', Outline(d[3])) for d in states if d[0] == 'Sabah']
+    where, own_districts = [], []
+    for relation, names, polygons in districts:
+        at = middle(polygons)
+        state = next((state for state, outline in outlines if outline.holds(*at)), None)
+        if not state and overlaps(at * 2, AREAS['MY-12']['box']) and not PHILIPPINES & set(names) and not any(c.holds(*at) for _, c in countries):
+            state = 'Sabah'     # its own outline is cut off in the extract
+        if state:
+            where.append((names[0] if names[0] == state else f'{names[0]}, {state}', Outline(polygons)))
+            if state == area['state']:
+                own_districts.append((relation, names, polygons))
+    where += outlines + countries
     if 'outline' not in area:
         return None, where
     level, name = area['outline']
-    own = [(d[0], d[2]) for d in in_sarawak if name in d[1]] if level == '6' else [(d[1], d[3]) for d in states if d[0] == name]
+    own = [(d[0], d[2]) for d in own_districts if name in d[1]] if level == '6' else [(d[1], d[3]) for d in states if d[0] == name]
     if len(own) != 1:
         raise SystemExit(f'expected one outline for {name}, found {len(own)}')
     return own[0], where
@@ -399,8 +434,9 @@ def land_rings(chains, box):
                 piece.append(part[1])
         if piece:
             pieces.append(piece)
-    # A stretch with both ends loose is an island the extract holds only part of: close it on itself
-    on_edge = [any(math.dist(to_edge(piece[end], box), piece[end]) < 1e-9 for end in (0, -1)) for piece in pieces]
+    # A stretch with both ends loose and near each other is an island the extract holds only part of: close it on
+    # itself. Ends far apart are a mainland, such as the peninsula between its two borders with Thailand.
+    on_edge = [math.dist(piece[0], piece[-1]) > 0.3 or any(math.dist(to_edge(piece[end], box), piece[end]) < 1e-9 for end in (0, -1)) for piece in pieces]
     if any(on_edge):
         islands += [piece + piece[:1] for piece, on in zip(pieces, on_edge) if not on and len(piece) > 2]
         pieces = [piece for piece, on in zip(pieces, on_edge) if on]
@@ -634,7 +670,7 @@ def build_places(cut, geo, box, outlines, state):
     district it is in. There is no open house-number data here, so a road is one entry for each district it crosses, at
     a point on the road. Only names are indexed: a search for Kuching should not return all there is in Kuching."""
     def where(lon, lat):
-        return next((label for label, outline in outlines if outline.holds(lon, lat)), 'in or near Sabah' if state == 'Sabah' else f'outside {state}')
+        return next((label for label, outline in outlines if outline.holds(lon, lat)), 'outside Sarawak' if state == 'Sarawak' else f'in or near {state}')
 
     def middle(blob):
         part = max(gpkg_parts(blob), key=len)

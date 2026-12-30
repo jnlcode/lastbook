@@ -101,8 +101,12 @@ class SeaTests(unittest.TestCase):
         south, = self.land([(12, 6), (1, 6)])
         self.assertAlmostEqual(area(south), 60)
 
+    def test_a_peninsula_cut_off_at_both_ends_keeps_the_land_behind_it(self):
+        rings = self.land([(3, 8), (3, 2), (7, 2), (7, 8)], [(12, 0.5), (9, 0.5), (9, -1)])
+        self.assertEqual([round(area(ring), 1) for ring in rings][0], 32)
+
     def test_an_island_the_extract_holds_part_of_is_closed_on_itself(self):
-        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7)])
+        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7), (4, 6.2)])
         self.assertEqual([round(area(ring)) for ring in rings], [30, 1])
 
     def test_a_strait_leaves_two_lands_and_an_island_is_kept_whole(self):
