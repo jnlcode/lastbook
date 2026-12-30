@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Sri Aman district (Sarawak, MY-13): a trial offline map cut from OpenStreetMap.
+"""Offline maps for Malaysia, cut from OpenStreetMap: Sarawak (MY-13), and the Sri Aman trial (MY-13-SRI-AMAN).
 
-  python3 tools/build_region_my_sri_aman.py build malaysia-singapore-brunei-latest.osm.pbf
-  python3 tools/build_region_my_sri_aman.py check    # validates data/; exits non-zero on any failure
-  python3 tools/build_region_my_sri_aman.py demo     # adds an empty library beside it, then prints the command below
-  python3 server.py --data derived/regions/MY-13-SRI-AMAN/demo --no-index   # the map and place search, offline
+  python3 tools/build_region_my.py build MY-13 malaysia-singapore-brunei-latest.osm.pbf
+  python3 tools/build_region_my.py check MY-13    # validates data/; exits non-zero on any failure
+  python3 tools/build_region_my.py demo MY-13     # adds an empty library beside it, then prints the command below
+  python3 server.py --data derived/regions/MY-13/demo --no-index   # the map and place search, offline
 
 The input is Geofabrik's Malaysia, Singapore and Brunei extract (OpenStreetMap, ODbL 1.0, "© OpenStreetMap
 contributors"), from https://download.geofabrik.de/asia/malaysia-singapore-brunei.html . This program never uses the
-network and only reads that file. It writes the rows near Sri Aman into the table layout of Geofabrik's GeoPackages,
-so tools/build_map.py draws the map unchanged.
+network and only reads that file. It writes the rows in the region's box into the table layout of Geofabrik's
+GeoPackages, so tools/build_map.py draws the map unchanged, then adds the sea from the coastline.
 
-Everything goes under derived/regions/MY-13-SRI-AMAN/. A build stages into data.new/ and replaces data/ only once the
-staging passes check. What this build holds and lacks: docs/MAP-MY-13-SRI-AMAN.md.
+Everything goes under derived/regions/<region>/. A build stages into data.new/ and replaces data/ only once the
+staging passes check. What the builds hold and lack: docs/MAP-MY-13.md and docs/MAP-MY-13-SRI-AMAN.md.
 
 The build step needs pyosmium (pip install osmium) on the build machine; check, demo and the app do not.
 """
@@ -33,20 +33,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.build_map import gpkg_parts  # noqa: E402
+from tools.build_map import MAP_SCHEMA, bbox, gpkg_parts, pack  # noqa: E402
 
-REGION = 'MY-13-SRI-AMAN'
-DISTRICT = 'Sri Aman'
-BASE = ROOT / 'derived' / 'regions' / REGION
-DATA = BASE / 'data'
+REGIONS = ROOT / 'derived' / 'regions'
 SOURCE_PAGE = 'https://download.geofabrik.de/asia/malaysia-singapore-brunei.html'
-MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little past the district line
-MALAYSIA_WEST_BORNEO = (109.0, 0.5, 113.0, 3.0)     # where the district must lie; a namesake elsewhere is refused
-# Pantu and Lingga were part of Sri Aman until December 2021 and are now districts of their own. Simanggang still
-# serves both, so the box is widened to hold the two towns (their points in OpenStreetMap, lon and lat).
-NEIGHBOUR_TOWNS = {'Pantu': (111.1178, 1.1401), 'Lingga': (111.1701, 1.3519)}
-TOWN = 'Simanggang'     # OpenStreetMap's name for the district town, which people also call Sri Aman
-DISTRICT_KM2 = (1000, 1350)     # 1,163 km2 in the OpenStreetMap outline of 29 December 2026
+MARGIN = 0.05       # degrees, about 5.5 km: roads and rivers carry on a little past the region's line
+SEA_CELL = 0.25     # degrees: the land is stored in squares of about this size, so a tile reads only its own piece
+TOWN = 'Simanggang'     # OpenStreetMap's name for the town of Sri Aman, which people also search for as Sri Aman
+
+# outline: (admin_level, name) of the region's own boundary. towns: points the box must also hold (lon, lat).
+# km2: what a whole outline measures. floors: well under what the 29 December 2026 data gave or was expected to give,
+# to catch a broken cut and not ordinary edits. names: places the finder must know.
+AREAS = {
+    'MY-13': {
+        'outline': ('4', 'Sarawak'), 'towns': {}, 'km2': (118000, 155000),
+        'features': {'road': 20000, 'bldg': 50000, 'place': 2000, 'waterway': 500, 'ocean': 1, 'island': 100},
+        'pois': {'hospital': 15, 'clinic': 60, 'pharmacy': 40, 'fire_station': 10, 'police': 30, 'school': 300},
+        'names': ('Kuching', 'Sibu', 'Miri', 'Bintulu', 'Kapit', 'Limbang', 'Sri Aman', TOWN, 'Pantu', 'Lingga')},
+    # Pantu and Lingga were part of Sri Aman until December 2021 and are now districts of their own. Simanggang still
+    # serves both, so the box is widened to hold the two towns.
+    'MY-13-SRI-AMAN': {
+        'outline': ('6', 'Sri Aman'), 'towns': {'Pantu': (111.1178, 1.1401), 'Lingga': (111.1701, 1.3519)}, 'km2': (1000, 1350),
+        'features': {'road': 1000, 'bldg': 5000, 'place': 150, 'waterway': 20},
+        'pois': {'hospital': 1, 'clinic': 3, 'pharmacy': 4, 'fire_station': 1, 'police': 2, 'school': 10},
+        'names': ('Sri Aman', TOWN, 'Pantu', 'Lingga')},
+}
 
 # The columns tools/build_map.py reads beyond (geom, fclass, name), as in Geofabrik's free GeoPackages.
 MAP_TABLES = {
@@ -186,16 +197,26 @@ def overlaps(a, b):
     return a[0] <= b[2] and a[2] >= b[0] and a[1] <= b[3] and a[3] >= b[1]
 
 
-def in_ring(x, y, ring):
-    hit = False
-    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
-        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
-            hit = not hit
-    return hit
+class Outline:
+    """Answers whether a point is inside a boundary. Edges are kept by latitude, so a state outline with a hundred
+    thousand points answers as fast as a district's."""
+    STEP = 0.02
 
+    def __init__(self, polygons):
+        self.rows = {}
+        for rings in polygons:
+            for ring in rings:
+                for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                    if y1 != y2:
+                        for row in range(math.floor(min(y1, y2) / self.STEP), math.floor(max(y1, y2) / self.STEP) + 1):
+                            self.rows.setdefault(row, []).append((x1, y1, x2, y2))
 
-def in_area(x, y, polygons):
-    return any(in_ring(x, y, rings[0]) and not any(in_ring(x, y, hole) for hole in rings[1:]) for rings in polygons)
+    def holds(self, x, y):      # even-odd over every ring, so a hole counts as outside
+        hit = False
+        for x1, y1, x2, y2 in self.rows.get(math.floor(y / self.STEP), ()):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                hit = not hit
+        return hit
 
 
 def area_km2(polygons):
@@ -218,33 +239,217 @@ def polygons_of(area):
     return out
 
 
-def find_outlines(osmium, pbf):
-    """(relation id, polygons) of the admin_level 6 outline named Sri Aman, and the polygons of Sarawak (level 4).
-    The division around the district has the same name and level 5."""
-    districts, states = [], []
-    levels = osmium.filter.TagFilter(('admin_level', '4'), ('admin_level', '6'))
+def district_name(name):
+    return re.sub(r'^daerah | district$', '', name.strip(), flags=re.IGNORECASE)
+
+
+def find_outlines(osmium, pbf, area):
+    """The region's own outline as (relation id, polygons), and the labelled outlines that say where a place is:
+    [(label, Outline)], the first match wins. The division around Sri Aman has the same name and level 5."""
+    districts, states, brunei = [], [], []
+    levels = osmium.filter.TagFilter(('admin_level', '2'), ('admin_level', '4'), ('admin_level', '6'))
     for obj in osmium.FileProcessor(str(pbf)).with_areas(levels).with_filter(levels):
         if not obj.is_area() or obj.tags.get('boundary') != 'administrative':
             continue
-        names = {obj.tags.get(k, '').strip().lower() for k in ('name', 'name:en', 'name:ms')}
-        if obj.tags['admin_level'] == '4':
-            if 'sarawak' in names:
-                states.append(polygons_of(obj))
-        elif any(re.fullmatch(r'(daerah )?sri aman( district)?', n) for n in names):
-            polygons = polygons_of(obj)
-            if polygons and overlaps(bounds([p for rings in polygons for p in rings[0]]), MALAYSIA_WEST_BORNEO):
-                districts.append((obj.orig_id(), polygons))
-    if len(districts) != 1 or len(states) != 1:
-        raise SystemExit(f'expected one outline each for {DISTRICT} district and Sarawak, found {len(districts)} and {len(states)}')
-    return *districts[0], states[0]
+        level = obj.tags['admin_level']
+        names = [district_name(obj.tags[k]) for k in ('name', 'name:en', 'name:ms') if k in obj.tags]
+        polygons = polygons_of(obj)
+        if not names or not polygons:
+            continue
+        found = (obj.orig_id(), names, polygons)
+        if level == '6':
+            districts.append(found)
+        elif level == '4' and {'Sarawak', 'Sabah'} & set(names):
+            states.append(('Sarawak' if 'Sarawak' in names else 'Sabah', *found))
+        elif level == '2' and 'Brunei' in names:
+            brunei.append(found)
+    sarawak = [Outline(state[3]) for state in states if state[0] == 'Sarawak']
+    if len(sarawak) != 1:
+        raise SystemExit(f'expected one outline for Sarawak, found {len(sarawak)}')
 
+    def middle(polygons):       # a point of the largest ring, moved just inside: a district line often is the state line
+        ring = max((rings[0] for rings in polygons), key=lambda ring: abs(area_km2([[ring]])))
+        west, south, east, north = bounds(ring)
+        inside, here = Outline([[ring]]), []
+        for i in range(1, 20):
+            for j in range(1, 20):
+                point = west + (east - west) * i / 20, south + (north - south) * j / 20
+                if inside.holds(*point):
+                    here.append(point)
+        return here[len(here) // 2] if here else ring[0]
+    districts = [d for d in districts if sarawak[0].holds(*middle(d[2]))]
+    level, name = area['outline']
+    own = [(d[0], d[2]) for d in districts if name in d[1]] if level == '6' else [(d[1], d[3]) for d in states if d[0] == name]
+    if len(own) != 1:
+        raise SystemExit(f'expected one outline for {name}, found {len(own)}')
+    where = [(f'{d[1][0]}, Sarawak', Outline(d[2])) for d in districts] + [('Sarawak', sarawak[0])]
+    where += [('Brunei', Outline(b[2])) for b in brunei] + [('Sabah', Outline(d[3])) for d in states if d[0] == 'Sabah']
+    return own[0], where
+
+
+# --------------------------------------------------------------------------------- sea ----
+
+def join_coast(ways):
+    """[(first node, last node, points)] to whole chains: [(closed, points)]. Land is on the left of every way."""
+    starts = {}
+    for i, way in enumerate(ways):
+        starts.setdefault(way[0], []).append(i)
+    ends = {way[1] for way in ways}
+    used, out = set(), []
+    # Chains with a loose start first, so none is entered halfway; what is left then is closed rings
+    for i in sorted(range(len(ways)), key=lambda i: ways[i][0] in ends):
+        if i in used:
+            continue
+        used.add(i)
+        first, last, points = ways[i][0], ways[i][1], list(ways[i][2])
+        while last != first:
+            following = next((j for j in starts.get(last, ()) if j not in used), None)
+            if following is None:
+                break
+            used.add(following)
+            last = ways[following][1]
+            points += ways[following][2][1:]
+        out.append((last == first, points))
+    return out
+
+
+def clip_segment(a, b, box):
+    """The part of a-b inside the box, or None (Liang-Barsky)."""
+    t0, t1, dx, dy = 0.0, 1.0, b[0] - a[0], b[1] - a[1]
+    for p, q in ((-dx, a[0] - box[0]), (dx, box[2] - a[0]), (-dy, a[1] - box[1]), (dy, box[3] - a[1])):
+        if p == 0:
+            if q < 0:
+                return None
+        elif p < 0:
+            t0 = max(t0, q / p)
+        else:
+            t1 = min(t1, q / p)
+    if t0 >= t1:
+        return None
+    return ((a[0] + t0 * dx, a[1] + t0 * dy) if t0 > 0 else a), ((a[0] + t1 * dx, a[1] + t1 * dy) if t1 < 1 else b)
+
+
+def edge_place(point, box):
+    """How far a point on the box's edge is along it, counter-clockwise from the south-west corner: 0 to 4."""
+    x, y = (point[0] - box[0]) / (box[2] - box[0]), (point[1] - box[1]) / (box[3] - box[1])
+    return min((abs(y), x), (abs(x - 1), 1 + y), (abs(y - 1), 3 - x), (abs(x), 4 - y))[1] % 4
+
+
+def to_edge(point, box):
+    """The nearest point on the box's edge: where a coast that stops inside the box, at the end of the extract, is let out."""
+    x, y = point
+    return min((x - box[0], (box[0], y)), (box[2] - x, (box[2], y)), (y - box[1], (x, box[1])), (box[3] - y, (x, box[3])))[1]
+
+
+def land_rings(chains, box):
+    """The land inside the box as closed rings, or None when no open coast crosses it (all land, or no way to tell).
+    Each stretch of coast that leaves the box is joined, counter-clockwise along the edge, to the next that enters it."""
+    pieces, islands = [], []
+    for closed, points in chains:
+        if closed:
+            if overlaps(bounds(points), box):
+                islands.append(points)
+            continue
+        piece = []
+        for a, b in zip(points, points[1:]):
+            part = clip_segment(a, b, box)
+            if part is None or (piece and piece[-1] != part[0]):
+                if piece:
+                    pieces.append(piece)
+                piece = []
+            if part:
+                piece = piece or [part[0]]
+                piece.append(part[1])
+        if piece:
+            pieces.append(piece)
+    if not pieces:
+        return None
+    for piece in pieces:
+        for end, at in ((0, 0), (-1, len(piece))):
+            edge = to_edge(piece[end], box)
+            if edge != piece[end]:
+                piece.insert(at if end == 0 else len(piece), edge)
+    corners = [(1, (box[2], box[1])), (2, (box[2], box[3])), (3, (box[0], box[3])), (4, (box[0], box[1]))]
+    entries = [edge_place(piece[0], box) for piece in pieces]
+    left, rings = set(range(len(pieces))), []
+    while left:
+        first = at = min(left)
+        ring = []
+        while True:
+            left.discard(at)
+            ring += pieces[at]
+            leave = edge_place(pieces[at][-1], box)
+            following = min(range(len(pieces)), key=lambda i: (entries[i] - leave) % 4)
+            gap = (entries[following] - leave) % 4
+            ring += [corner for _, corner in sorted(((place - leave) % 4, corner) for place, corner in corners
+                                                    if 0 < (place - leave) % 4 < gap)]
+            if following == first or following not in left:
+                break
+            at = following
+        rings.append(ring + [ring[0]])
+    return rings + islands
+
+
+def clip_half(ring, axis, limit, keep_below):
+    """The part of a closed ring on one side of a line across the given axis (Sutherland-Hodgman)."""
+    out = []
+    for a, b in zip(ring, ring[1:]):
+        a_in, b_in = ((p[axis] <= limit) == keep_below or p[axis] == limit for p in (a, b))
+        if a_in:
+            out.append(a)
+        if a_in != b_in:
+            t = (limit - a[axis]) / (b[axis] - a[axis])
+            cross = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+            cross[axis] = limit
+            out.append(tuple(cross))
+    return out + out[:1] if len(out) >= 3 else []
+
+
+def split_land(ring, box):
+    """The ring in pieces of at most SEA_CELL, each reaching a hair past its square so no seam shows between them."""
+    west, south, east, north = box
+    if east - west <= SEA_CELL and north - south <= SEA_CELL:
+        return [ring]
+    axis = 0 if east - west >= north - south else 1
+    cut, lap = (box[axis] + box[axis + 2]) / 2, 0.0005
+    low, high = list(box), list(box)
+    low[axis + 2] = high[axis] = cut
+    return [piece for side, limit, below in ((low, cut + lap, True), (high, cut - lap, False))
+            for half in [clip_half(ring, axis, limit, below)] if half for piece in split_land(half, side)]
+
+
+def add_sea(national, coast, box):
+    """The sea as one sheet under everything, and the land laid over it. Nothing when no coast crosses the box."""
+    rings = land_rings(join_coast(coast), box)
+    if rings is None:
+        return 0
+    west, south, east, north = box
+    db = sqlite3.connect(national)
+    try:
+        next_id = db.execute('SELECT coalesce(max(id),0) FROM feat').fetchone()[0]
+        sheet = [(west, south), (east, south), (east, north), (west, north), (west, south)]
+        rows = [('ocean', sheet)]
+        for ring in rings:
+            rows += [('island', piece) for piece in split_land(ring, bounds(ring))]
+        for i, (layer, ring) in enumerate(rows, next_id + 1):
+            flat = [v for p in ring for v in p]
+            db.execute('INSERT INTO feat VALUES (?,?,?,?,?,?)', (i, layer, layer, None, 0, pack([flat])))
+            db.execute('INSERT INTO feat_idx VALUES (?,?,?,?,?,?,?)', (i, *bbox([flat]), 0, 30))
+        db.commit()
+    finally:
+        db.close()
+    return len(rows) - 1
+
+
+# ------------------------------------------------------------------------------ tables ----
 
 def cut_map(osmium, pbf, cut, box):
-    """Every drawn feature whose extent meets the box, into the Geofabrik table layout at cut."""
+    """Every drawn feature whose extent meets the box, into the Geofabrik table layout at cut. Also returns
+    the coastline ways, whole, as (first node, last node, points)."""
     cut.parent.mkdir(parents=True, exist_ok=True)
     cut.unlink(missing_ok=True)
     db = sqlite3.connect(cut)
-    kept = dict.fromkeys(MAP_TABLES, 0)
+    kept, coast = dict.fromkeys(MAP_TABLES, 0), []
     try:
         for table, extra in MAP_TABLES.items():
             db.execute(f'CREATE TABLE {table} ({",".join(("geom", "fclass", "name") + extra)})')
@@ -276,6 +481,8 @@ def cut_map(osmium, pbf, cut, box):
                     add('gis_osm_natural_free', point_blob(lon, lat), 'spring', tags)
             elif obj.is_way():
                 points = [(n.lon, n.lat) for n in obj.nodes if n.location.valid()]
+                if len(points) > 1 and obj.tags.get('natural') == 'coastline':
+                    coast.append((obj.nodes[0].ref, obj.nodes[-1].ref, points))
                 if len(points) < 2 or not overlaps(bounds(points), box):
                     continue
                 tags = dict(obj.tags)
@@ -301,16 +508,17 @@ def cut_map(osmium, pbf, cut, box):
         db.commit()
     finally:
         db.close()
-    return kept
+    return kept, coast
 
 
-def build_map(cut, geo, box, data_as_of):
+def build_map(region, cut, geo, box, data_as_of, coast):
     """The map through the existing tools/build_map.py, with meta set to what this build holds."""
     national = geo / 'national.sqlite'
     subprocess.run([sys.executable, str(ROOT / 'tools' / 'build_map.py'), str(cut), str(national)],
                    check=True, stdout=subprocess.DEVNULL)
+    land = add_sea(national, coast, box)
     meta = {'source': 'OpenStreetMap contributors, via Geofabrik malaysia-singapore-brunei (ODbL 1.0), cut to the region box',
-            'data_as_of': data_as_of, 'bounds': ','.join(f'{v:.6f}' for v in box), 'region': REGION,
+            'data_as_of': data_as_of, 'bounds': ','.join(f'{v:.6f}' for v in box), 'region': region,
             'help_points': 'all classes: OpenStreetMap (ODbL 1.0)'}
     db = sqlite3.connect(national)
     try:
@@ -324,83 +532,69 @@ def build_map(cut, geo, box, data_as_of):
     # map.sqlite carries the tables and meta but no rows, as in a US state map
     empty = sqlite3.connect(geo / 'map.sqlite')
     try:
-        empty.executescript('''CREATE TABLE feat(id INTEGER PRIMARY KEY, layer TEXT, cls TEXT, name TEXT, minz INTEGER, geom BLOB);
-          CREATE VIRTUAL TABLE feat_idx USING rtree(id, minx, maxx, miny, maxy, minz, maxz);
-          CREATE TABLE poi(id INTEGER PRIMARY KEY, cls TEXT, name TEXT, lon REAL, lat REAL);
-          CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);''')
+        empty.executescript(MAP_SCHEMA)
         empty.executemany('INSERT INTO meta VALUES (?,?)', meta.items())
         empty.commit()
     finally:
         empty.close()
-    return {'roads': roads, 'buildings': buildings, 'pois': pois}
+    return {'roads': roads, 'buildings': buildings, 'land_pieces': land, 'pois': pois}
 
 
-def road_points(blob):
-    """The vertices of a stored line: see pack() in tools/build_map.py."""
-    values = struct.unpack(f'<{len(blob) // 4}i', blob)
-    points, at = [], 1
-    for _ in range(values[0]):
-        n, at, x, y = values[at], at + 1, 0, 0
-        for i in range(n):
-            x, y = x + values[at + 2 * i], y + values[at + 2 * i + 1]
-            points.append((x / 1e6, y / 1e6))
-        at += 2 * n
-    return points
-
-
-def build_places(cut, geo, box, sarawak):
-    """The place finder: the district, villages and other named places, named points, and roads by name and by number.
-    There is no open house-number data here, so a road is one entry at a point on the road. The detail line stays
-    short on purpose: a word in it matches every search for that word."""
+def build_places(cut, geo, box, outlines):
+    """The place finder: villages and other named places, named points, and roads by name and by number, each with the
+    district it is in. There is no open house-number data here, so a road is one entry for each district it crosses, at
+    a point on the road. Only names are indexed: a search for Kuching should not return all there is in Kuching."""
     def where(lon, lat):
-        return 'Sarawak' if in_area(lon, lat, sarawak) else 'outside Sarawak'
+        return next((label for label, outline in outlines if outline.holds(lon, lat)), 'outside Sarawak')
+
+    def middle(blob):
+        part = max(gpkg_parts(blob), key=len)
+        i = len(part) // 4 * 2
+        return part[i], part[i + 1]
     db = sqlite3.connect(geo / 'places.sqlite')
-    national = sqlite3.connect(f"file:{geo / 'national.sqlite'}?mode=ro", uri=True)
     counts = {}
     try:
         db.executescript('''CREATE TABLE place(id INTEGER PRIMARY KEY, name TEXT, kind TEXT, detail TEXT, lat REAL, lon REAL, rank INTEGER, source TEXT);
-          CREATE VIRTUAL TABLE place_fts USING fts5(name, detail, content='place', content_rowid='id', tokenize='unicode61');''')
+          CREATE VIRTUAL TABLE place_fts USING fts5(name, content='place', content_rowid='id', tokenize='unicode61');''')
 
         def add(group, rows):
             db.executemany('INSERT INTO place(name,kind,detail,lat,lon,rank,source) VALUES (?,?,?,?,?,?,?)',
-                           [(name, kind, where(lon, lat), lat, lon, rank, 'OpenStreetMap') for name, kind, lon, lat, rank in rows])
+                           [(name, kind, detail, lat, lon, rank, 'OpenStreetMap') for name, kind, detail, lon, lat, rank in rows])
             counts[group] = len(rows)
-        rows = []
-        for cls, name, geom in national.execute("SELECT cls,name,geom FROM feat WHERE layer='place' AND name IS NOT NULL"):
-            (lon, lat), = road_points(geom)
-            rows.append((name, cls.replace('_', ' '), lon, lat, 1))
-        add('places', rows)
-        # "Sri Aman" lands on the town, where the hospital and offices are, not on the middle of the district
-        add('district', [(DISTRICT, 'district', lon, lat, 1) for name, kind, lon, lat, _ in rows
-                         if name == TOWN and kind in ('city', 'town')])
-        add('points', [(name, cls.replace('_', ' '), lon, lat, 4) for cls, name, lon, lat in
-                       national.execute("SELECT cls,name,lon,lat FROM poi WHERE name IS NOT NULL AND name<>''")])
-        # From the cut and not the map, which keeps a road's number only where it has no name
-        roads = {}
         with contextlib.closing(sqlite3.connect(f'file:{cut}?mode=ro', uri=True)) as source:
-            for geom, name, ref in source.execute('SELECT geom,name,ref FROM gis_osm_roads_free'):
-                labels = {(name, 'road')} | {(number.strip(), 'road number') for number in (ref or '').split(';')}
-                for label in labels:
-                    if label[0]:
-                        flat, = gpkg_parts(geom)
-                        roads.setdefault(label, []).extend(zip(flat[0::2], flat[1::2]))
-        for group, kind in (('roads', 'road'), ('road_numbers', 'road number')):
             rows = []
-            for (label, k), points in sorted(roads.items()):
-                if k == kind:
-                    inside = sorted(p for p in points if overlaps(p * 2, box)) or sorted(points)
-                    rows.append((label, kind, *inside[len(inside) // 2], 3))
-            add(group, rows)
+            for geom, cls, name in source.execute("SELECT geom,fclass,name FROM gis_osm_places_free WHERE name<>''"):
+                lon, lat = middle(geom)
+                rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 1))
+            add('places', rows)
+            add('district', [('Sri Aman', 'district', *row[2:]) for row in rows if row[0] == TOWN and row[1] in ('city', 'town')])
+            rows = []
+            for table in ('gis_osm_pois_free', 'gis_osm_pois_a_free'):
+                for geom, cls, name in source.execute(f"SELECT geom,fclass,name FROM {table} WHERE name<>''"):
+                    lon, lat = middle(geom)
+                    rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 4))
+            add('points', rows)
+            roads = {}
+            for geom, name, ref in source.execute("SELECT geom,name,ref FROM gis_osm_roads_free WHERE name<>'' OR ref<>''"):
+                point = middle(geom)
+                if not overlaps(point * 2, box):
+                    continue
+                detail = where(*point)
+                for label in {(name, 'road')} | {(number.strip(), 'road number') for number in (ref or '').split(';')}:
+                    if label[0]:
+                        roads.setdefault((*label, detail), []).append(point)
+        for group, kind in (('roads', 'road'), ('road_numbers', 'road number')):
+            add(group, [(*key, *sorted(points)[len(points) // 2], 3) for key, points in sorted(roads.items()) if key[1] == kind])
         db.execute("INSERT INTO place_fts(place_fts) VALUES ('rebuild')")
         db.commit()
         db.execute('VACUUM')
+        counts['by_district'] = dict(db.execute('SELECT detail,count(*) FROM place GROUP BY detail ORDER BY detail'))
     finally:
-        national.close()
         db.close()
     return counts
 
 
-def build(pbf):
+def build(region, pbf):
     try:
         import osmium
         import osmium.filter
@@ -409,10 +603,10 @@ def build(pbf):
     pbf = Path(pbf)
     if not pbf.is_file():
         raise SystemExit(f'no such file: {pbf}')
-    started = time.time()
-    staging, previous = BASE / 'data.new', BASE / 'data.old'
-    if previous.exists() and not DATA.exists():
-        previous.rename(DATA)       # an earlier build stopped between the two renames at the end
+    started, area, base = time.time(), AREAS[region], REGIONS / region
+    data, staging, previous = base / 'data', base / 'data.new', base / 'data.old'
+    if previous.exists() and not data.exists():
+        previous.rename(data)       # an earlier build stopped between the two renames at the end
     for leftover in (staging, previous):
         if leftover.exists():
             shutil.rmtree(leftover)
@@ -421,51 +615,53 @@ def build(pbf):
     with osmium.io.Reader(str(pbf)) as reader:
         data_as_of = reader.header().get('osmosis_replication_timestamp', '')
     log('outlines')
-    relation, district, sarawak = find_outlines(osmium, pbf)
-    outline = bounds([p for rings in district for p in rings[0]])
-    outline_and_towns = bounds([outline[:2], outline[2:], *NEIGHBOUR_TOWNS.values()])
+    (relation, polygons), outlines = find_outlines(osmium, pbf, area)
+    outline = bounds([p for rings in polygons for p in rings[0]])
+    outline_and_towns = bounds([outline[:2], outline[2:], *area['towns'].values()])
     box = tuple(edge + (MARGIN if i > 1 else -MARGIN) for i, edge in enumerate(outline_and_towns))
-    log(f'{DISTRICT}: {area_km2(district):,.0f} km2, box', [round(v, 4) for v in box])
+    log(f'{region}: {area_km2(polygons):,.0f} km2, box', [round(v, 4) for v in box])
     log('cutting the map')
-    cut = BASE / 'work' / 'cut.gpkg'
-    kept = cut_map(osmium, pbf, cut, box)
+    cut = base / 'work' / 'cut.gpkg'
+    kept, coast = cut_map(osmium, pbf, cut, box)
     log('drawing tables (tools/build_map.py)')
-    counts = {'cut': kept, **build_map(cut, geo, box, data_as_of), 'places': build_places(cut, geo, box, sarawak)}
+    counts = {'cut': kept, **build_map(region, cut, geo, box, data_as_of, coast)}
+    log('place finder')
+    counts['places'] = build_places(cut, geo, box, outlines)
     files = {f.relative_to(staging).as_posix(): f.stat().st_size for f in sorted(geo.glob('*.sqlite'))}
-    (staging / 'map-set.json').write_text(json.dumps({'name': REGION, 'files': files, 'bytes': sum(files.values()),
+    (staging / 'map-set.json').write_text(json.dumps({'name': region, 'files': files, 'bytes': sum(files.values()),
                                                       'seconds': round(time.time() - started)}, indent=1), encoding='utf-8')
     outputs = {f.relative_to(staging).as_posix(): {'bytes': f.stat().st_size, 'sha256': digest(f)}
                for f in sorted(staging.rglob('*')) if f.is_file()}
-    report = {'region': REGION, 'built': time.strftime('%Y-%m-%dT%H:%M:%S'), 'bbox': box,
-              'district': {'osm_relation': relation, 'km2': round(area_km2(district)), 'bbox': outline},
+    report = {'region': region, 'built': time.strftime('%Y-%m-%dT%H:%M:%S'), 'bbox': box,
+              'outline': {'osm_relation': relation, 'km2': round(area_km2(polygons)), 'bbox': outline},
               'source': {'file': pbf.name, 'page': SOURCE_PAGE, 'data_as_of': data_as_of, 'bytes': pbf.stat().st_size,
                          'md5': digest(pbf, 'md5'), 'sha256': digest(pbf), 'licence': 'ODbL 1.0',
                          'attribution': '© OpenStreetMap contributors'},
               'counts': counts, 'outputs': outputs}
     (staging / 'build.json').write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf-8')
     log('built in', round(time.time() - started), 's;', json.dumps(counts, ensure_ascii=False))
-    failures = check(staging)
+    failures = check(region, staging)
     if failures:
-        raise SystemExit(f'{len(failures)} check(s) failed: {DATA} is unchanged; the failed build is in {staging}')
-    if DATA.exists():
-        DATA.rename(previous)
+        raise SystemExit(f'{len(failures)} check(s) failed: {data} is unchanged; the failed build is in {staging}')
+    if data.exists():
+        data.rename(previous)
     try:
-        staging.rename(DATA)
+        staging.rename(data)
     except OSError:
         if previous.exists():
-            previous.rename(DATA)
+            previous.rename(data)
         raise
     if previous.exists():
         shutil.rmtree(previous)
     shutil.rmtree(cut.parent)
-    log('in place:', DATA)
+    log('in place:', data)
 
 
 # ----------------------------------------------------------------------------- check ----
 
-def check(root=None):
+def check(region, root=None):
     """The built data folder (staging or in place). Prints each result and returns the failed ones."""
-    root = root or DATA
+    root, area = root or REGIONS / region / 'data', AREAS[region]
     failures = []
 
     def expect(ok, what):
@@ -479,20 +675,19 @@ def check(root=None):
         f = root / rel
         expect(f.is_file() and f.stat().st_size == info['bytes'] and digest(f) == info['sha256'], f'{rel}: size and SHA-256 as built')
     map_set = json.loads((root / 'map-set.json').read_text(encoding='utf-8'))
-    expect(map_set['name'] == REGION, f'map-set.json name is {REGION}')
+    expect(map_set['name'] == region, f'map-set.json name is {region}')
     for rel in map_set['files']:
         db = sqlite3.connect(f'file:{root / rel}?mode=ro', uri=True)
         expect(db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok', f'{rel}: SQLite integrity')
         db.close()
-    km2 = report['district']['km2']
-    expect(DISTRICT_KM2[0] <= km2 <= DISTRICT_KM2[1], f'the district outline is whole: {km2:,} km2')
+    km2 = report['outline']['km2']
+    expect(area['km2'][0] <= km2 <= area['km2'][1], f'the outline is whole: {km2:,} km2')
     west, south, east, north = report['bbox']
     national = sqlite3.connect(f"file:{root / 'derived/geo/national.sqlite'}?mode=ro", uri=True)
-    # Floors well under the 29 December 2026 counts, to catch a broken cut and not ordinary edits
-    for layer, low in (('road', 1000), ('bldg', 5000), ('place', 150), ('waterway', 20)):
+    for layer, low in area['features'].items():
         n = national.execute('SELECT count(*) FROM feat WHERE layer=?', (layer,)).fetchone()[0]
         expect(n >= low, f'{layer} features: {n:,} (expected at least {low:,})')
-    for cls, low in (('hospital', 1), ('clinic', 3), ('pharmacy', 4), ('fire_station', 1), ('police', 2), ('school', 10)):
+    for cls, low in area['pois'].items():
         n = national.execute('SELECT count(*) FROM poi WHERE cls=?', (cls,)).fetchone()[0]
         expect(n >= low, f'help points {cls}: {n:,} (expected at least {low:,})')
     outside = national.execute('SELECT count(*) FROM poi WHERE lon NOT BETWEEN ? AND ? OR lat NOT BETWEEN ? AND ?',
@@ -500,7 +695,7 @@ def check(root=None):
     expect(outside == 0, f'every help point is inside the box ({outside} outside)')
     national.close()
     places = sqlite3.connect(f"file:{root / 'derived/geo/places.sqlite'}?mode=ro", uri=True)
-    for name in (DISTRICT, TOWN, *NEIGHBOUR_TOWNS):
+    for name in area['names']:
         n = places.execute('SELECT count(*) FROM place_fts f JOIN place p ON p.id=f.rowid WHERE place_fts MATCH ? AND p.name=?',
                            (f'"{name}"', name)).fetchone()[0]
         expect(n > 0, f'the place finder knows {name}')
@@ -510,9 +705,9 @@ def check(root=None):
     return failures
 
 
-def demo():
+def demo(region):
     """A data folder for trying the map alone: the app also needs a library, so this adds an empty one."""
-    folder = BASE / 'demo'
+    folder = REGIONS / region / 'demo'
     (folder / 'library-data').mkdir(parents=True, exist_ok=True)
     (folder / 'library-data' / 'catalog.json').write_text('[]\n', encoding='utf-8')
     link = folder / 'derived'
@@ -520,22 +715,24 @@ def demo():
         try:
             link.symlink_to(Path('..') / 'data' / 'derived', target_is_directory=True)
         except OSError:       # Windows without symlink rights: a copy works the same
-            shutil.copytree(DATA / 'derived', link)
+            shutil.copytree(REGIONS / region / 'data' / 'derived', link)
     print(f'python3 server.py --data {folder.relative_to(ROOT)} --no-index')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
-    steps.add_parser('build').add_argument('pbf', help='the Geofabrik malaysia-singapore-brunei .osm.pbf')
-    steps.add_parser('check')
-    steps.add_parser('demo')
+    for step in ('build', 'check', 'demo'):
+        command = steps.add_parser(step)
+        command.add_argument('region', choices=sorted(AREAS))
+        if step == 'build':
+            command.add_argument('pbf', help='the Geofabrik malaysia-singapore-brunei .osm.pbf')
     args = parser.parse_args()
     if args.step == 'build':
-        build(args.pbf)
+        build(args.region, args.pbf)
     elif args.step == 'demo':
-        demo()
-    elif check():
+        demo(args.region)
+    elif check(args.region):
         raise SystemExit('some checks failed')
     else:
         print('all checks passed')
