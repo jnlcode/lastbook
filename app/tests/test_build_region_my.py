@@ -56,6 +56,25 @@ class TagTests(unittest.TestCase):
         self.assertIsNone(builder.poi_class({'amenity': 'hospital', 'name': 'Pejabat Kesihatan Contoh'}))
 
 
+class NameTests(unittest.TestCase):
+    def test_a_hospital_pin_goes_by_its_name(self):
+        for name, cls in (('Hospital Teluk Intan', 'hospital'), ('Prince Court Medical Centre', 'hospital'), ('Institut Jantung Negara', 'hospital'),
+                          ('Blok A, Hospital Contoh', 'hospital'), ('KK Specialist Centre', 'hospital'), ('Kids Clinic', 'clinic'),
+                          ('Klinik Kesihatan Contoh', 'clinic'), ('Infinite Dental Clinic', 'dentist'), ('V CARE PHARMACY', 'pharmacy'),
+                          ('Ward 1 (Male Ward)', None), ('Jabatan Patologi', None), ('Radicare Workshop', None), ('Emergency & Trauma', None),
+                          ('Kompleks MRI Jabatan Radiologi', None), ('CITY SPEC OPTICAL', None), ('Finance', None), ('iTCM Healthcare Centre', None),
+                          ('Pusat Sains Neuro, Strok dan Rehabilitasi Contoh', 'hospital')):
+            with self.subTest(name=name):
+                self.assertEqual(builder.named_hospital(name), cls)
+
+    def test_names_people_here_can_read(self):
+        self.assertEqual(builder.latin_name({'name': 'ماچڠ / Machang'}), 'Machang')
+        self.assertEqual(builder.latin_name({'name': 'ปาดังเบซาร์', 'name:en': 'Padang Besar'}), 'Padang Besar')
+        self.assertEqual(builder.latin_name({'name': '茶室'}), '茶室')
+        self.assertEqual(builder.latin_name({'name': 'Jalan A / Jalan B', 'name:en': 'A Road'}), 'Jalan A / Jalan B')
+        self.assertIsNone(builder.latin_name({}))
+
+
 class GeometryTests(unittest.TestCase):
     square = [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)],
               [(0.4, 0.4), (0.6, 0.4), (0.6, 0.6), (0.4, 0.6), (0.4, 0.4)]]
@@ -101,8 +120,12 @@ class SeaTests(unittest.TestCase):
         south, = self.land([(12, 6), (1, 6)])
         self.assertAlmostEqual(area(south), 60)
 
+    def test_a_peninsula_cut_off_at_both_ends_keeps_the_land_behind_it(self):
+        rings = self.land([(3, 8), (3, 2), (7, 2), (7, 8)], [(12, 0.5), (9, 0.5), (9, -1)])
+        self.assertEqual([round(area(ring), 1) for ring in rings][0], 32)
+
     def test_an_island_the_extract_holds_part_of_is_closed_on_itself(self):
-        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7)])
+        rings = self.land([(12, 3), (-2, 3)], [(4, 6), (5, 6), (5, 7), (4, 7), (4, 6.2)])
         self.assertEqual([round(area(ring)) for ring in rings], [30, 1])
 
     def test_a_strait_leaves_two_lands_and_an_island_is_kept_whole(self):
@@ -127,7 +150,7 @@ class SeaTests(unittest.TestCase):
                 db.executemany('INSERT INTO gis_osm_protected_areas_a_free VALUES (?,?,?)', [(park(2, 2), 'x', 'land'), (park(2, 8), 'x', 'sea')])
                 db.executemany('INSERT INTO gis_osm_landuse_a_free VALUES (?,?,?)', [(park(4, 8), 'military', 'sea'), (park(4, 8), 'residential', 'kept')])
                 db.commit()
-            self.assertEqual(builder.drop_sea_areas(cut, self.land([(12, 6), (-2, 6)])), 2)
+            self.assertEqual(builder.drop_sea_areas(cut, self.land([(12, 6), (-2, 6)])), ['sea', 'sea'])
             with contextlib.closing(sqlite3.connect(cut)) as db:
                 self.assertEqual(db.execute('SELECT name FROM gis_osm_protected_areas_a_free UNION SELECT name FROM gis_osm_landuse_a_free ORDER BY 1').fetchall(), [('kept',), ('land',)])
 
@@ -240,7 +263,7 @@ class BuildTests(unittest.TestCase):
                 builder.build('MY-12', source)
             with contextlib.closing(sqlite3.connect(Path(tmp) / 'MY-12/data/derived/geo/places.sqlite')) as db:
                 self.assertEqual(db.execute('SELECT name,detail FROM place ORDER BY name').fetchall(), [
-                    ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
+                    ('Contoh', 'Contoh, Sabah'), ('Contoh', 'Contoh, Sabah'), ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah'), ('Sabah', 'in or near Sabah')])
 
 
 if __name__ == '__main__':

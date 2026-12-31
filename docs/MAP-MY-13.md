@@ -38,8 +38,8 @@ included.
 |---|---|
 | Road segments | 189,676 |
 | Buildings | 167,565 |
-| Named places (towns, villages, neighbourhoods) | 3,386 |
-| Hospitals and clinics | 64 and 260 |
+| Named places (towns, villages, neighbourhoods) | 3,218 |
+| Hospitals and clinics | 50 and 263 |
 | Pharmacies | 198 |
 | Fire stations and police | 63 and 118 |
 | Schools and community halls | 933 and 158 |
@@ -56,8 +56,12 @@ numbers, and says which district each is in.
 
 - An unnamed shelter, or one marked as a bus stop or picnic roof, gets no pin. The data has 975 "shelters", 790 of
   them around Miri and nearly all unnamed. Only 5 are left.
-- A place named as a clinic ("Klinik ...", "Pusat Kesihatan ...") but mapped as a hospital gets a clinic pin.
-- A district health office mapped as a hospital gets no pin.
+- A place mapped as a hospital is sorted by its name. One named as a clinic, dentist, pharmacy or nursing home gets that
+  pin instead. Wards, departments, offices, workshops and therapy or medicine centres get none. This goes by name alone.
+  Three pins it removed from this map are several kilometres from the next hospital and worth a local check:
+  Shou Kang Medicine Center, Sparkle Therapy Center and Medical Reception Station.
+- A park or military area that is more than a fifth sea is left out, because the app draws it as solid ground. One is:
+  Gunung Melintang, over the border in Kalimantan.
 
 ## What it lacks
 
@@ -68,3 +72,5 @@ numbers, and says which district each is in.
 - **Checked help points.** Nobody has confirmed the pins locally.
 - **A true coast past the western tip.** The extract has no Indonesian coastline, so the app's rough world outline
   shows there and some of Kalimantan is drawn as sea.
+- **Clear names around Kuching when zoomed out.** On the whole view "Kota Samarahan" runs across Kuching's pins, and
+  "Kuching" sits just above them.

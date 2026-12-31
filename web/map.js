@@ -448,7 +448,7 @@ const MapView = (() => {
     if (L.rail) { g.strokeStyle = C.rail; g.lineWidth = 1.4 * R; g.setLineDash([5 * R, 3 * R]); for (const [, , parts] of L.rail) for (const p of parts) { line(p); g.stroke() } g.setLineDash([]) }
     g.globalAlpha = 1;
     const labels = [];
-    if (L.place) for (const [cls, name, parts] of L.place) labels.push({ x: parts[0][0] / EXT, y: parts[0][1] / EXT, name, cls, pri: { city: 1, town: 2, suburb: 3, village: 3, county: 0, region: 0 }[cls] ?? 4 });
+    if (L.place) for (const [ord, [cls, name, parts]] of L.place.entries()) labels.push({ ord, x: parts[0][0] / EXT, y: parts[0][1] / EXT, name, cls, pri: { city: 1, town: 2, suburb: 3, village: 3, county: 0, region: 0 }[cls] ?? 4 });
     if (z >= 15 && L.road) for (const [cls, name, parts] of L.road) { if (!name || roadStyle(cls)[1] < 2) continue; const p = parts[0]; if (p.length < 4) continue; const i = (p.length / 4 | 0) * 2; labels.push({ x: p[i] / EXT, y: p[i + 1] / EXT, name, cls: 'road', pri: 6, ang: Math.atan2(p[i + 3] - p[i + 1], p[i + 2] - p[i]) }) }
     return { canvas: c, labels };
   }
@@ -503,18 +503,24 @@ const MapView = (() => {
     if (st.style.crops !== false) cropLayer(g, V);
     if (!st.style.aerial) terrainLayer(g, V);
     else if (st.style.contours) terrainLayer(g, V, true);
-    labels.sort((a, b) => a.pri - b.pri);
+    labels.sort((a, b) => a.pri - b.pri || (a.ord || 0) - (b.ord || 0));   // a tile lists its places biggest first where the map knows
     const boxes = [];
     // pins first reserve their own space so labels don't sit on top of them
     for (const p of st.pins) { const [x, y] = px(p.lat, p.lon, V); p.sx = x; p.sy = y; p.r = p.count > 1 && !p.spot ? Math.min(21, 12 + Math.log10(p.count) * 3) : 11; boxes.push({ x: x - p.r, y: y - p.r, w: p.r * 2, h: p.r * 2 }) }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const over = [], towns = labels.filter(l => l.pri === 1 || l.pri === 2).map(l => [l.name, l.sx, l.sy]);
+    const fontOf = l => { const size = l.cls === 'road' ? 11 : l.pri <= 1 ? 16 : l.pri <= 2 ? 14 : 13; g.font = `${l.cls === 'road' ? 500 : 700} ${size}px -apple-system,Segoe UI,Roboto,sans-serif`; return size };
+    const write = l => {
+      fontOf(l); g.save(); g.translate(l.sx, l.sy);
+      if (l.ang != null) { let a = l.ang; if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; g.rotate(a) }
+      g.lineWidth = 3.5; g.strokeStyle = C.halo; g.strokeText(l.name, 0, 0); g.fillStyle = l.cls === 'road' ? '#4a4a4a' : C.label; g.fillText(l.name, 0, 0); g.restore();
+    };
     const named = new Map();   // a place near a tile's edge comes with both tiles: name it once
     for (const l of labels) {
       if (!l.name || l.sx < -50 || l.sx > w + 50 || l.sy < -20 || l.sy > h + 20) continue;
-      const size = l.cls === 'road' ? 11 : l.pri <= 1 ? 16 : l.pri <= 2 ? 14 : 13;
-      g.font = `${l.cls === 'road' ? 500 : 700} ${size}px -apple-system,Segoe UI,Roboto,sans-serif`;
+      const size = fontOf(l);
       const tw = g.measureText(l.name).width + 6, bx = { x: l.sx - tw / 2, y: l.sy - size / 2 - 2, w: tw, h: size + 4 };
-      const taken = ([dx, dy]) => boxes.some(b => bx.x + dx < b.x + b.w && bx.x + dx + bx.w > b.x && bx.y + dy < b.y + b.h && bx.y + dy + bx.h > b.y);
+      const taken = ([dx, dy], from = 0) => boxes.some((b, i) => i >= from && bx.x + dx < b.x + b.w && bx.x + dx + bx.w > b.x && bx.y + dy < b.y + b.h && bx.y + dy + bx.h > b.y);
       if (l.cls !== 'road') {
         const at = named.get(l.name) || [];
         if (at.some(([x, y]) => Math.hypot(x - l.sx, y - l.sy) < 12)) continue;
@@ -524,15 +530,16 @@ const MapView = (() => {
         const near = [[0, 0], [0, -24], [0, 24]], side = tw / 2 + 20, sides = [[side, 0], [-side, 0]];
         const spots = l.pri === 1 ? [...near, ...sides] : l.pri === 2 ? near : [[0, 0]];
         if (st.z >= 12 && (l.pri === 1 || l.pri === 2)) spots.push(...sides, [0, -38], [0, 38], [0, -52], [0, 52]);
-        const spot = spots.find(s => !taken(s));
+        // never moved onto, or nearer to, the spot of another town
+        const own = ([dx, dy]) => !(dx || dy) || !towns.some(([name, x, y]) => name !== l.name && ((x > bx.x + dx - 4 && x < bx.x + dx + bx.w + 4 && y > bx.y + dy - 4 && y < bx.y + dy + bx.h + 4) || (!dx && Math.hypot(x - l.sx, y - l.sy - dy) < Math.abs(dy))));
+        let spot = spots.find(s => !taken(s) && own(s));
+        if (!spot && l.pri === 1) { spot = near.find(s => !taken(s, st.pins.length) && own(s)); if (spot) over.push(l) }   // no room between the pins: a city is named over them
         if (!spot) continue;
         bx.x += spot[0]; l.sx += spot[0]; bx.y += spot[1]; l.sy += spot[1];
       }
       if (l.cls === 'road' && boxes.slice(st.pins.length).some(b => bx.x < b.x + b.w && bx.x + bx.w > b.x && bx.y < b.y + b.h && bx.y + bx.h > b.y)) continue;
       boxes.push(bx);
-      g.save(); g.translate(l.sx, l.sy);
-      if (l.ang != null) { let a = l.ang; if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; g.rotate(a) }
-      g.lineWidth = 3.5; g.strokeStyle = C.halo; g.strokeText(l.name, 0, 0); g.fillStyle = l.cls === 'road' ? '#4a4a4a' : C.label; g.fillText(l.name, 0, 0); g.restore();
+      if (!over.includes(l)) write(l);
     }
     // pins: clusters underneath, single places on top; hit-testing walks the same list backwards
     st.hits = [];
@@ -570,6 +577,7 @@ const MapView = (() => {
       g.shadowColor = 'transparent';
       st.hits.push(p);
     }
+    for (const l of over) write(l);
     if (st.mark) {
       const [mx, my] = px(st.mark.lat, st.mark.lon, V);
       g.beginPath(); g.moveTo(mx, my); g.bezierCurveTo(mx - 3, my - 9, mx - 10, my - 13, mx - 10, my - 21); g.arc(mx, my - 21, 10, Math.PI, 0); g.bezierCurveTo(mx + 10, my - 13, mx + 3, my - 9, mx, my);
