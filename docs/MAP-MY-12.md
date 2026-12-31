@@ -34,8 +34,8 @@ From data of 29 December 2026. The three map files come to about 76 MB. The coun
 |---|---|
 | Road segments | 151,051 |
 | Buildings | 98,378 |
-| Named places (towns, villages, neighbourhoods) | 2,555 |
-| Hospitals and clinics | 37 and 130 |
+| Named places (towns, villages, neighbourhoods) | 2,467 |
+| Hospitals and clinics | 35 and 130 |
 | Pharmacies | 67 |
 | Fire stations and police | 36 and 70 |
 | Schools and community halls | 579 and 79 |
@@ -44,15 +44,17 @@ From data of 29 December 2026. The three map files come to about 76 MB. The coun
 
 These are counts of mapped objects, unchecked on the ground. Some places count twice: Hospital Semporna has two pins.
 
-"Labuan" opens on the town, which OpenStreetMap names Bandar Victoria. Named mountains can be searched but are not
-drawn.
+"Labuan" opens on the town, which OpenStreetMap names Bandar Victoria. Named mountains can be searched, with or
+without "Gunung", but are not drawn.
 
 ## What the builder changes
 
-Besides the shelter and clinic rules in [MAP-MY-13.md](MAP-MY-13.md):
+Besides the shelter and hospital rules in [MAP-MY-13.md](MAP-MY-13.md):
 
 - Two hospital pins are left out by name: "Infapro", a forest project, and "South Mangsee PHILIPPINES ISLAND".
-- Parks and military areas that are mostly sea are left out, 8 of them, because the app draws them as solid ground.
+- Parks and military areas that are more than a fifth sea are left out, 10 of them, because the app draws them as solid
+  ground. The park around Pulau Gaya and Manukan is one. So is an extension of Gunung Mulu park at the map's edge, which
+  is inland: the false sea past the border is the likely reason.
 
 ## What it lacks
 
@@ -60,7 +62,5 @@ Besides the shelter and clinic rules in [MAP-MY-13.md](MAP-MY-13.md):
 - **Checked help points.** Nobody has confirmed the pins locally.
 - **A true coast outside Malaysia.** The extract has little Indonesian or Philippine coastline. Nunukan, Mapun and
   Balabac are drawn as sea, and the coast south of Tawau past the border is wrong.
-- **A true shore around Pulau Gaya and Manukan.** Their park outlines are mostly land, so they are kept, and some sea
-  around the islands is coloured as park.
 - **Some town names when zoomed out.** Lahad Datu, Semporna, Ranau and Beaufort are not named on the whole view.
-  "Kudat" and "Sandakan" can sit across the water from their towns.
+  "Kudat" sits across the bay from its town there.
