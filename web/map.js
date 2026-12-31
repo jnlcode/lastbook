@@ -508,7 +508,7 @@ const MapView = (() => {
     // pins first reserve their own space so labels don't sit on top of them
     for (const p of st.pins) { const [x, y] = px(p.lat, p.lon, V); p.sx = x; p.sy = y; p.r = p.count > 1 && !p.spot ? Math.min(21, 12 + Math.log10(p.count) * 3) : 11; boxes.push({ x: x - p.r, y: y - p.r, w: p.r * 2, h: p.r * 2 }) }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const over = [];
+    const over = [], towns = labels.filter(l => l.pri === 1 || l.pri === 2).map(l => [l.name, l.sx, l.sy]);
     const fontOf = l => { const size = l.cls === 'road' ? 11 : l.pri <= 1 ? 16 : l.pri <= 2 ? 14 : 13; g.font = `${l.cls === 'road' ? 500 : 700} ${size}px -apple-system,Segoe UI,Roboto,sans-serif`; return size };
     const write = l => {
       fontOf(l); g.save(); g.translate(l.sx, l.sy);
@@ -530,8 +530,10 @@ const MapView = (() => {
         const near = [[0, 0], [0, -24], [0, 24]], side = tw / 2 + 20, sides = [[side, 0], [-side, 0]];
         const spots = l.pri === 1 ? [...near, ...sides] : l.pri === 2 ? near : [[0, 0]];
         if (st.z >= 12 && (l.pri === 1 || l.pri === 2)) spots.push(...sides, [0, -38], [0, 38], [0, -52], [0, 52]);
-        let spot = spots.find(s => !taken(s));
-        if (!spot && l.pri === 1) { spot = near.find(s => !taken(s, st.pins.length)); if (spot) over.push(l) }   // no room between the pins: a city is named over them
+        // never moved onto, or nearer to, the spot of another town
+        const own = ([dx, dy]) => !(dx || dy) || !towns.some(([name, x, y]) => name !== l.name && ((x > bx.x + dx - 4 && x < bx.x + dx + bx.w + 4 && y > bx.y + dy - 4 && y < bx.y + dy + bx.h + 4) || (!dx && Math.hypot(x - l.sx, y - l.sy - dy) < Math.abs(dy))));
+        let spot = spots.find(s => !taken(s) && own(s));
+        if (!spot && l.pri === 1) { spot = near.find(s => !taken(s, st.pins.length) && own(s)); if (spot) over.push(l) }   // no room between the pins: a city is named over them
         if (!spot) continue;
         bx.x += spot[0]; l.sx += spot[0]; bx.y += spot[1]; l.sy += spot[1];
       }

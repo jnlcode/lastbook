@@ -62,7 +62,8 @@ class NameTests(unittest.TestCase):
                           ('Blok A, Hospital Contoh', 'hospital'), ('KK Specialist Centre', 'hospital'), ('Kids Clinic', 'clinic'),
                           ('Klinik Kesihatan Contoh', 'clinic'), ('Infinite Dental Clinic', 'dentist'), ('V CARE PHARMACY', 'pharmacy'),
                           ('Ward 1 (Male Ward)', None), ('Jabatan Patologi', None), ('Radicare Workshop', None), ('Emergency & Trauma', None),
-                          ('Kompleks MRI Jabatan Radiologi', None), ('CITY SPEC OPTICAL', None)):
+                          ('Kompleks MRI Jabatan Radiologi', None), ('CITY SPEC OPTICAL', None), ('Finance', None), ('iTCM Healthcare Centre', None),
+                          ('Pusat Sains Neuro, Strok dan Rehabilitasi Contoh', 'hospital')):
             with self.subTest(name=name):
                 self.assertEqual(builder.named_hospital(name), cls)
 
@@ -262,7 +263,7 @@ class BuildTests(unittest.TestCase):
                 builder.build('MY-12', source)
             with contextlib.closing(sqlite3.connect(Path(tmp) / 'MY-12/data/derived/geo/places.sqlite')) as db:
                 self.assertEqual(db.execute('SELECT name,detail FROM place ORDER BY name').fetchall(), [
-                    ('Contoh', 'Contoh, Sabah'), ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah')])
+                    ('Contoh', 'Contoh, Sabah'), ('Contoh', 'Contoh, Sabah'), ('Gunung Contoh', 'Contoh, Sabah'), ('Kampung Laut', 'in or near Sabah'), ('Kampung Utara', 'Contoh, Sabah'), ('Sabah', 'in or near Sabah')])
 
 
 if __name__ == '__main__':

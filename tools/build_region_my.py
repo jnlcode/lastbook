@@ -175,7 +175,7 @@ def named_hospital(name):
         return None
     if re.match(r'(poli)?klinik\b|pusat kesih[ai]tan\b', name, re.I) or says(r'polyclinic\b'):
         return 'clinic'
-    if says('hospital|hopital'):
+    if says('hospital|hopital|pusat sains'):
         return 'hospital'
     if says(r'dental|pergigian'):
         return 'dentist'
@@ -183,10 +183,11 @@ def named_hospital(name):
         return 'pharmacy'
     if says('nursing home'):
         return 'nursing_home'
-    if says('optical|physio|rehab|wellness|chiropractic|spinecare|ayurved|tcm|testing|healthcare$|shi yi tang') or re.search('中医', name):
+    if says('optical|physio|rehab|wellness|chiropractic|spinecare|ayurved|tcm|testing|healthcare( centre)?$|shi yi tang|medicine center|finance|xray|therapy cent') or re.search('中医', name):
         return None
     if re.match(r'(blok|block|jabatan|unit|ward|wad|dewan|komplek?s|makmal|operation theatre|emergency|central sterile|cssd|radicare|'
-                r'jkkp|farmasi|fakulti|dermatologi|radioterapi|kuarters|nursing training|ecm|national blood bank)\b', name, re.I) or says('main lobby|mortuary'):
+                r'jkkp|farmasi|fakulti|dermatologi|radioterapi|kuarters|nursing training|ecm|national blood bank|women.s section|'
+                r'out ?patient|psychiatry services|accident and emergency|medical reception)\b', name, re.I) or says('main lobby|mortuary'):
         return None
     if says(r"clinics?\b|pku\b|urgent care|dialysis|skin|doctor"):
         return 'clinic'
@@ -387,6 +388,8 @@ def find_outlines(osmium, pbf, area):
             if state == area['state']:
                 own_districts.append((relation, names, polygons))
     regions += [(state, 'state', *samples(polygons)[0]) for state, _, _, polygons in states]
+    if not any(state == 'Sabah' for state, _ in outlines):
+        regions.append(('Sabah', 'state', 117.0, 5.4))      # its middle, as the extract has no outline to work it out from
     where += outlines + countries
     if 'outline' not in area:
         return None, where, regions
@@ -694,6 +697,8 @@ def build_map(region, cut, geo, box, data_as_of, land, sheet_box):
     db = sqlite3.connect(national)
     try:
         db.executemany('INSERT OR REPLACE INTO meta VALUES (?,?)', meta.items())
+        # A beach that reaches over the edge is pinned at its middle, which can be outside
+        db.execute('DELETE FROM poi WHERE lon NOT BETWEEN ? AND ? OR lat NOT BETWEEN ? AND ?', (box[0], box[2], box[1], box[3]))
         db.commit()
         db.execute('VACUUM')
         roads, buildings = (db.execute('SELECT count(*) FROM feat WHERE layer=?', (layer,)).fetchone()[0] for layer in ('road', 'bldg'))
@@ -750,6 +755,7 @@ def build_places(cut, geo, box, outlines, regions, state):
                 for geom, cls, name in source.execute(f"SELECT geom,fclass,name FROM {table} {'' if 'WHERE' in table else 'WHERE'} name<>''"):
                     lon, lat = middle(geom)
                     rows.append((name, cls.replace('_', ' '), where(lon, lat), lon, lat, 4))
+            rows += [(row[0][7:], *row[1:]) for row in rows if row[1] == 'peak' and row[0].startswith('Gunung ')]     # Kinabalu
             add('points', rows)
             roads = {}
             for geom, name, ref in source.execute("SELECT geom,name,ref FROM gis_osm_roads_free WHERE name<>'' OR ref<>''"):
