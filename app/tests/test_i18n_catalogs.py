@@ -1,5 +1,6 @@
 """Catalogue schema, deterministic generation and the release staging gate."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -291,3 +292,31 @@ class VietnameseWording(unittest.TestCase):
         # "Video" is the everyday Vietnamese word too.
         same = {key for key in self.vi if self.vi[key] == self.en[key]}
         self.assertLessEqual(same, {'nav.video'})
+
+
+class MalayWording(unittest.TestCase):
+    """The ms catalogue keeps the conventions in docs/i18n.md#malay-ms."""
+
+    @classmethod
+    def setUpClass(cls):
+        load = lambda name: json.loads((ROOT / 'translations' / 'desktop' / name).read_text(encoding='utf-8'))
+        cls.en, cls.ms = load('en.json'), load('ms.json')
+
+    def test_setup_and_settings_are_different_words(self):
+        self.assertEqual(self.ms['nav.settings'], 'Tetapan')
+        self.assertIn('Persediaan', self.ms['setup.title'])
+        self.assertIn('Persediaan', self.ms['language.preview'])
+        self.assertIn('Tetapan', self.ms['language.preview'])
+
+    def test_covers_the_whole_english_catalogue(self):
+        self.assertEqual(set(self.ms), set(self.en))
+        self.assertEqual({key for key in self.ms if self.ms[key] == self.en[key]} - {'nav.video'}, set())
+
+    def test_malay_words_not_indonesian_ones(self):
+        words = set(re.findall(r'[a-z]+', ' '.join(self.ms.values()).lower()))
+        self.assertEqual(words & {'unduh', 'mengunduh', 'berkas', 'pengaturan', 'pencarian', 'perangkat', 'bisa', 'karena', 'gratis', 'negeri'}, set())
+
+    def test_formatting(self):
+        everything = ' '.join(self.ms.values())
+        self.assertNotIn('...', everything)
+        self.assertNotIn(' …', everything)

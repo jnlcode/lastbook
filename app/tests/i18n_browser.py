@@ -315,6 +315,7 @@ class Browser(unittest.TestCase):
             'de': ('Erscheinungsbild', 'System', 'Hell', 'Dunkel', ': '),
             'nl': ('Weergave', 'Systeem', 'Licht', 'Donker', ': '),
             'vi': ('Giao diện', 'Theo hệ thống', 'Sáng', 'Tối', ': '),
+            'ms': ('Penampilan', 'Ikut sistem', 'Cerah', 'Gelap', ': '),
             'en': ('Appearance', 'System', 'Light', 'Dark', ': '),
         }
 

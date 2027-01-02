@@ -15,9 +15,18 @@ written as a library manifest. Every other citation is a page that a shipped gui
 
 ## Malaysian sources first
 
-Malaysian sources come first in each list, and US ones follow. Most Malaysian ones are "all rights reserved", so their
-files are not in this repository and must not go in a library until the owner agrees in writing. Until then the app hides
-those readings and shows the US ones. The warnings drawn from them stay, in our own words, without a link.
+Malaysian sources come first in each list, and US ones follow.
+
+**Five Ministry of Health files can go in a library, unchanged:** the dengue, haze, flood, leptospirosis and malaria ones.
+The ministry's [Info Sihat FAQ](https://infosihat.moh.gov.my/faq.html), question 2, says media on that portal may be
+republished without its approval if nothing is altered, and that it encourages this. Any change to content, design or
+pictures needs its approval first. So use the whole file as downloaded, with its own notices: no cropping, no translated
+version, no re-saving. The FAQ does not mention offline copies by name. The ministry was asked about that on 30 December
+2026 and has not answered yet. The files are not in this repository, because of their size (35 MB).
+
+The other Malaysian sources are "all rights reserved", so their files must not go in a library until the owner agrees in
+writing. Until then the app hides those readings and shows the US ones. The warnings drawn from them stay, in our own
+words, without a link.
 
 Where the two differ:
 
@@ -31,8 +40,9 @@ Where the two differ:
 
 ## Before these can be used
 
-- **Ask the owners.** Ministry of Health, Department of Irrigation and Drainage Sarawak, Malaysia Biodiversity Centre and
-  Think City. Think City encourages educational sharing with credit, but no file was obtained.
+- **Ask the owners.** Ministry of Health (only its haze index web page is left), Department of Irrigation and Drainage
+  Sarawak, Malaysia Biodiversity Centre and Think City. Think City encourages educational sharing with credit, but no
+  file was obtained.
 - **Save the web pages.** Nine pages were read online as text, not saved: six CDC, one US Forest Service, one Sarawak
   and one Malaysia Biodiversity Centre. Save each from a browser, then check every note and limit against it.
 - **Two reviewers.** A Malaysian first aider or disaster worker for all four guides, and a botanist for the plant items.
@@ -50,7 +60,13 @@ with the first lines on Semecarpus, a rengas relative, without its warning.
 
 - **Edible wild plants.** None are named until a botanist has checked them.
 - **Leeches and malaria treatment.** No source good enough to cite was found yet.
-- **The ministry's 2017 snakebite guideline.** It exists but could not be opened, so the snakebite pages are the IFRC's.
+- **The ministry's 2017 snakebite guideline**, as a guide page.
+  [This copy](https://www.lsms-my.com/static/Guideline_%20Management%20of%20Snakebite%20%282017%29.pdf) (113 pages) is a
+  separate clinical reference: it is written for hospital staff, covers antivenom and has no first-aid chapter for the
+  public. It is not on the Info Sihat portal, and its snake photos belong to named photographers, so the permission above
+  does not cover it. The snakebite pages stay the IFRC's. The guideline agrees with them on keeping the limb still at
+  heart level (file page 63). It also says tissue damage from cobra and pit viper bites generally rules out pressure
+  bandages (file page 36).
 - **Tropical seeds.** The shipped `grow` guide covers saving seed in general; nothing found yet covers local crops.
 
 ## Trying them out
